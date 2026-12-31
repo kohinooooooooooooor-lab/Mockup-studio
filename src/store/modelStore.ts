@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { ModelProfile } from '../utils/modelProjection';
 
 export interface ModelEntry { id: string; name: string; source?: string; author?: string; license?: string; licenseUrl?: string; bundled?: boolean; url?: string; rotationY?: number; singleSheet?: boolean; }
 export const templates: ModelEntry[] = [
@@ -27,13 +28,13 @@ async function putModel(model:StoredModel) {
   return new Promise<void>((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(model);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>reject(tx.error);});
 }
 interface ModelState {
-  entries: ModelEntry[]; selected: string; yaw:number;
+  entries: ModelEntry[]; selected: string; yaw:number; profile:ModelProfile|null;
   select:(id:string)=>void; rotate:()=>void; restore:()=>Promise<void>;
   importModel:(file:File, id?:string)=>Promise<void>;
 }
 export const useModelStore=create<ModelState>((set,get)=>({
-  entries:templates, selected:templates[0].id,yaw:0,
-  select:id=>set({selected:id,yaw:0}),rotate:()=>set(s=>({yaw:s.yaw+Math.PI/2})),
+  entries:templates, selected:templates[0].id,yaw:0,profile:null,
+  select:id=>set({selected:id,yaw:0,profile:null}),rotate:()=>set(s=>({yaw:s.yaw+Math.PI/2})),
   restore:async()=>{
     const catalog=await fetch(import.meta.env.BASE_URL+'models/catalog.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
     const bundled:ModelEntry[]=templates.map(t=>{const asset=Array.isArray(catalog)?catalog.find((x:any)=>x.id===t.id):undefined;return asset?{...t,source:asset.source,author:asset.author,license:asset.license,licenseUrl:asset.licenseUrl,bundled:true,rotationY:asset.rotationY,singleSheet:asset.singleSheet,url:import.meta.env.BASE_URL+'models/'+t.id+'.glb'+(typeof asset.sha256==='string'?'?v='+asset.sha256.slice(0,12):'')}:t;});
@@ -50,6 +51,6 @@ export const useModelStore=create<ModelState>((set,get)=>({
     await putModel(value);
     const url=URL.createObjectURL(file);if(old?.url?.startsWith('blob:'))URL.revokeObjectURL(old.url);
     const entry={id:selected,name:value.name,url,bundled:false};
-    set(s=>({entries:s.entries.some(e=>e.id===selected)?s.entries.map(e=>e.id===selected?entry:e):[...s.entries,entry],selected,yaw:0}));
+    set(s=>({entries:s.entries.some(e=>e.id===selected)?s.entries.map(e=>e.id===selected?entry:e):[...s.entries,entry],selected,yaw:0,profile:null}));
   },
 }));

@@ -2,6 +2,7 @@ import React from 'react';
 import { useEditorStore } from '../../store/editorStore';
 import { useSceneStore, CameraPreset } from '../../store/sceneStore';
 import { DesignZone } from '../../types/shirt';
+import {useModelStore} from '../../store/modelStore';
 
 export const ZoneSelector: React.FC = () => {
   const activeZone = useEditorStore((s) => s.activeZone);
@@ -9,11 +10,12 @@ export const ZoneSelector: React.FC = () => {
   const layers = useEditorStore((s) => s.layers);
   const setCameraPreset = useSceneStore((s) => s.setCameraPreset);
 
+  const garment=useModelStore(s=>['tshirt','oversize','hoodie','sweatshirt','bomber'].includes(s.selected));
   const zones: { id: DesignZone; label: string; icon: string; camera: CameraPreset }[] = [
-    { id: 'front', label: 'Front', icon: '👕', camera: 'front' },
+    { id: 'front', label: 'Front', icon: garment?'👕':'⬜', camera: 'front' },
     { id: 'back', label: 'Back', icon: '🔙', camera: 'back' },
-    { id: 'sleeve_left', label: 'L-Sleeve', icon: '👈', camera: 'sleeve_left' },
-    { id: 'sleeve_right', label: 'R-Sleeve', icon: '👉', camera: 'sleeve_right' },
+    { id: 'sleeve_left', label: garment?'L-Sleeve':'Left', icon: '👈', camera: 'sleeve_left' },
+    { id: 'sleeve_right', label: garment?'R-Sleeve':'Right', icon: '👉', camera: 'sleeve_right' },
   ];
 
   const handleZoneChange = (zone: DesignZone, camera: CameraPreset) => {

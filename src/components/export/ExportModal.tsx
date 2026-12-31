@@ -3,6 +3,7 @@ import { X, Download, Camera, Printer, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useSceneStore } from '../../store/sceneStore';
 import { useEditorStore } from '../../store/editorStore';
+import {useModelStore} from '../../store/modelStore';
 import {
   ExportOptions,
   ExportFormat,
@@ -28,7 +29,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ canvas3DRef }) => {
   const [format, setFormat] = useState<ExportFormat>('png');
   const [resolution] = useState<ExportResolution>('2x');
   const [background, setBackground] = useState<MockupBackground>('current');
-  const [includeMeasurements, setIncludeMeasurements] = useState(true);
+  const [includeMeasurements, setIncludeMeasurements] = useState(false);
   const [fileName, setFileName] = useState('mockup-studio');
   const [isExporting, setIsExporting] = useState(false);
 
@@ -57,7 +58,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({ canvas3DRef }) => {
         const result = await capture3DMockup(canvas, options);
         downloadFile(result, `${fileName}-3d-mockup.${format}`);
       } else {
-        const result = await generatePrintArtwork(layers, colors, activeZone, options);
+        const model=useModelStore.getState();
+        const profile=model.profile?.url===model.entries.find(e=>e.id===model.selected)?.url?model.profile:null;
+        const result = await generatePrintArtwork(layers, colors, activeZone, options,profile);
         downloadFile(result, `${fileName}-print-${activeZone}.${format}`);
       }
 
@@ -132,10 +135,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ canvas3DRef }) => {
           >
             <div className="flex items-center gap-2 font-bold text-sm text-surface-100">
               <Printer className="w-4 h-4 text-success-400" />
-              Print-Ready Flat Artwork
+              Model-side Flat Artwork
             </div>
             <p className="text-xs text-surface-400 mt-1">
-              High-DPI manufacturing layout with layer preservation
+              Model-shaped high-resolution artwork with layer preservation
             </p>
           </button>
         </div>
@@ -205,7 +208,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ canvas3DRef }) => {
         {target === 'print_template' && (
           <div className="p-3 bg-surface-800/60 rounded-xl flex items-center justify-between border border-surface-700">
             <div className="text-xs text-surface-300 font-medium">
-              Include Print Boundary Guides & 300 DPI Dimensions
+              Include Side Boundary Guides
             </div>
             <button
               onClick={() => setIncludeMeasurements(!includeMeasurements)}

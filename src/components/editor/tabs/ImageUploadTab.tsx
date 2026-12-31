@@ -2,6 +2,8 @@ import React, { useRef, useState } from 'react';
 import { UploadCloud, FlipHorizontal, FlipVertical, Sliders, Sparkles } from 'lucide-react';
 import { useEditorStore } from '../../../store/editorStore';
 import { ImageLayer } from '../../../types/editor';
+import {useModelStore} from '../../../store/modelStore';
+import {sideDimensions,imageFitScale,imageMaxScale,MIN_PRINT_SCALE,DEFAULT_MAX_PRINT_SCALE} from '../../../utils/printLayout';
 
 const SAMPLE_GRAPHICS = [
   {
@@ -35,9 +37,18 @@ export const ImageUploadTab: React.FC = () => {
   const layers = useEditorStore((s) => s.layers);
   const addLayer = useEditorStore((s) => s.addLayer);
   const updateLayer = useEditorStore((s) => s.updateLayer);
+  const beginLayerMove=useEditorStore(s=>s.beginLayerMove);
+  const profile=useModelStore(s=>s.profile?.url===s.entries.find(e=>e.id===s.selected)?.url?s.profile:null);
 
   const selectedLayer = layers.find((l) => l.id === selectedLayerId && l.type === 'image') as
     ImageLayer | undefined;
+  const side=selectedLayer&&profile?sideDimensions(profile.size,selectedLayer.zone):undefined;
+  const maxScale=selectedLayer?imageMaxScale(selectedLayer,side):DEFAULT_MAX_PRINT_SCALE;
+  const fit=(mode:'fit'|'cover')=>{
+    if(!selectedLayer||!side||selectedLayer.locked)return;
+    beginLayerMove();
+    updateLayer(selectedLayer.id,{x:.5,y:.5,scale:imageFitScale(selectedLayer,side,mode)});
+  };
 
   const processFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -174,21 +185,34 @@ export const ImageUploadTab: React.FC = () => {
             </div>
           </div>
 
-          {/* Scale Slider */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs text-surface-400">
-              <span>Size Scale</span>
-              <span>{Math.round(selectedLayer.scale * 100)}%</span>
+          {/* Scale control, including direct entry and model-aware fit/cover. */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs text-surface-400">
+              <label htmlFor="image-scale">Size Scale</label>
+              <div className="flex items-center gap-1">
+                <input aria-label="Size scale percent" type="number" min={MIN_PRINT_SCALE*100} step="1" max={Math.ceil(maxScale*100)}
+                  value={Math.round(selectedLayer.scale*100)} disabled={selectedLayer.locked}
+                  onFocus={beginLayerMove} onChange={e=>{const value=Number(e.target.value);if(e.target.value&&Number.isFinite(value))updateLayer(selectedLayer.id,{scale:Math.max(MIN_PRINT_SCALE,Math.min(maxScale,value/100))})}}
+                  className="w-20 px-2 py-1 text-right rounded-md bg-surface-800 border border-surface-700 text-white"/>
+                <span>%</span>
+              </div>
             </div>
             <input
+              id="image-scale"
               type="range"
-              min="0.2"
-              max="2.5"
-              step="0.05"
+              min={MIN_PRINT_SCALE}
+              max={maxScale}
+              step="0.01"
               value={selectedLayer.scale}
+              disabled={selectedLayer.locked}
+              onPointerDown={beginLayerMove}
               onChange={(e) => updateLayer(selectedLayer.id, { scale: parseFloat(e.target.value) })}
               className="w-full accent-primary-500 cursor-pointer h-1.5 bg-surface-800 rounded-lg"
             />
+            <div className="grid grid-cols-2 gap-2">
+              <button disabled={!side||selectedLayer.locked} title="Fit the entire image inside this side" onClick={()=>fit('fit')} className="py-2 px-2 bg-surface-800 border border-surface-700 hover:bg-surface-700 rounded-lg text-xs font-semibold text-surface-100 disabled:opacity-40">Fit side</button>
+              <button disabled={!side||selectedLayer.locked} title="Fill the entire side; overflow is cropped" onClick={()=>fit('cover')} className="py-2 px-2 bg-primary-600 hover:bg-primary-500 rounded-lg text-xs font-semibold text-white disabled:opacity-40">Cover side</button>
+            </div>
           </div>
 
           {/* Opacity Slider */}

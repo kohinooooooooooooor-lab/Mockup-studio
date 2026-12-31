@@ -5,40 +5,64 @@ import {useGLTF} from '@react-three/drei';
 import {useEditorStore} from '../../store/editorStore';
 import {useSceneStore} from '../../store/sceneStore';
 import {useModelStore} from '../../store/modelStore';
-import {renderLayersToCanvas} from '../../utils/canvasRenderer';
+import {renderLayersToCanvas,measureTextLayer,preloadImage} from '../../utils/canvasRenderer';
+import {imageReferenceSize,referenceToWorld,sideDimensions,sidePixelSize,REFERENCE_WIDTH} from '../../utils/printLayout';
 import {DesignLayer} from '../../types/editor';
-import {findZoneSurface,surfaceDecal,zoneCoordinates,zoneOf,reverseProjectionMesh} from '../../utils/surfaceDecal';
+import {sideProjection,surfaceDecal,zoneCoordinates,zoneOf,reverseProjectionMesh} from '../../utils/surfaceDecal';
 
 const noRaycast=()=>{};
 const Print:React.FC<{layer:DesignLayer;meshes:THREE.Mesh[];size:THREE.Vector3;modelId:string;order:number}> = ({layer,meshes,size,modelId,order}) => {
   const texture=useMemo(()=>{
-    const c=document.createElement('canvas');c.width=c.height=2048;
+    const c=document.createElement('canvas');c.width=c.height=1;
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
   },[]);
   useEffect(()=>()=>texture.dispose(),[texture]);
-  // Texture content does not depend on the placement anchor; moving a print
-  // therefore does not allocate a fresh 2048px texture.
-  const {surface,x,y,zone,scale,...content}=layer;
+  const {surface,x,y,zone,scale,rotation,...content}=layer;
   const textureKey=JSON.stringify(content);
+  const reference=useMemo(()=>{
+    if(layer.type==='image')return imageReferenceSize(layer.aspectRatio);
+    if(layer.type==='text'){const m=measureTextLayer(layer);const pad=2*Math.max(8,layer.strokeWidth??0,layer.shadowBlur??0);const edge=Math.max(m.width,m.height)+pad;return {width:edge,height:edge}}
+    const edge=layer.type==='shape'?250+2*Math.max(4,layer.strokeWidth):270;
+    return {width:edge,height:edge};
+  },[textureKey]);
   useEffect(()=>{
     let cancelled=false;
-    const c=texture.image as HTMLCanvasElement, ctx=c.getContext('2d');
-    if(ctx) renderLayersToCanvas(ctx,[{...layer,x:.5,y:.5,scale:1} as DesignLayer],2048,2048).then(()=>{if(!cancelled)texture.needsUpdate=true});
+    const c=texture.image as HTMLCanvasElement;
+    if(layer.type==='image'){
+      // The image itself fills a rectangular texture, with no wasted square
+      // canvas margins, so extreme aspect ratios and big prints aren't cropped.
+      preloadImage(layer.src).then(img=>{
+        if(cancelled)return;
+        const pixels=sidePixelSize(reference,3072);
+        c.width=pixels.width;c.height=pixels.height;
+        const ctx=c.getContext('2d');if(!ctx)return;
+        ctx.translate(layer.flipX?c.width:0,layer.flipY?c.height:0);
+        ctx.scale(layer.flipX?-1:1,layer.flipY?-1:1);
+        ctx.drawImage(img,0,0,c.width,c.height);texture.needsUpdate=true;
+      }).catch(()=>{});
+    }else{
+      c.width=c.height=2048;
+      const ctx=c.getContext('2d');
+      if(ctx)renderLayersToCanvas(ctx,[{...layer,x:.5,y:.5,scale:REFERENCE_WIDTH/reference.width,rotation:0,opacity:1} as DesignLayer],c.width,c.height).then(()=>{if(!cancelled)texture.needsUpdate=true});
+    }
     return()=>{cancelled=true};
-  },[texture,textureKey]);
+  },[texture,textureKey,reference]);
   const geometries=useMemo(()=>{
-    const hit=surface?.modelId===modelId
-      ? {point:new THREE.Vector3(...surface.point),normal:new THREE.Vector3(...surface.normal).normalize()}
-      :findZoneSurface(meshes,zone,x,y,size);
-    if(!hit)return [];
-    const width=Math.max(.01, Math.max(Math.min(size.x,size.y)*.78,.12)*scale);
-    // Shallow projection plus outward face test excludes opposite shells.
-    const depth=Math.min(.35,Math.max(.035,width*.48));
-    return meshes.map(m=>surfaceDecal(m,hit.point,hit.normal,width,depth)).filter(g=>{if(g.getAttribute('position').count)return true;g.dispose();return false});
-  },[meshes,size,modelId,zone,x,y,scale,surface]);
+    const side=sideDimensions(size,zone);
+    const width=Math.max(.0001,referenceToWorld(reference.width,side,scale));
+    const height=Math.max(.0001,referenceToWorld(reference.height,side,scale));
+    const anchored=surface?.modelId===modelId;
+    // 2D placement is an orthographic side projector, so its position and
+    // dimensions exactly match the side canvas, even over an open garment.
+    // A direct 3D drag remains a local tangent projection.
+    const hit=anchored
+      ? {point:new THREE.Vector3(...surface!.point),normal:new THREE.Vector3(...surface!.normal).normalize(),depth:Math.min(.35,Math.max(.035,Math.max(width,height)*.48))}
+      : sideProjection(zone,x,y,size);
+    return meshes.map(m=>surfaceDecal(m,hit.point,hit.normal,width,hit.depth,height,rotation)).filter(g=>{if(g.getAttribute('position').count)return true;g.dispose();return false});
+  },[meshes,size,modelId,zone,x,y,scale,rotation,surface,reference]);
   useEffect(()=>()=>geometries.forEach(g=>g.dispose()),[geometries]);
   return <>{geometries.map((g,i)=><mesh key={i} geometry={g} renderOrder={10+order} raycast={noRaycast}>
-    <meshBasicMaterial map={texture} transparent alphaTest={.015} depthWrite={false} depthTest side={THREE.FrontSide} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} toneMapped={false}/>
+    <meshBasicMaterial map={texture} opacity={layer.opacity} transparent alphaTest={.015} depthWrite={false} depthTest side={THREE.FrontSide} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} toneMapped={false}/>
   </mesh>)}</>;
 };
 

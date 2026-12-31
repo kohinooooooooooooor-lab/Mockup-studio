@@ -10,7 +10,8 @@ import { useSceneStore } from '../../store/sceneStore';
 
 // Camera controller helper to smoothly reposition camera on preset changes
 const CameraManager: React.FC = () => {
-  const { camera } = useThree();
+  const { camera,size:viewport } = useThree();
+  const profile=useModelStore(s=>s.profile?.url===s.entries.find(e=>e.id===s.selected)?.url?s.profile:null);
   const cameraPreset = useSceneStore((s) => s.cameraPreset);
   const controlsRef = useRef<any>(null);
   const placementMode = useSceneStore(s=>s.placementMode);
@@ -40,13 +41,26 @@ const CameraManager: React.FC = () => {
         break;
     }
 
+    // Fit the complete model in the current viewport, including a narrow
+    // Split panel. Leave a margin rather than clipping a wide patch or flag.
+    if(profile&&camera instanceof THREE.PerspectiveCamera&&viewport.width>0&&viewport.height>0){
+      const direction=targetPos.clone().sub(lookTarget).normalize();
+      const right=new THREE.Vector3(0,1,0).cross(direction).normalize();
+      const up=direction.clone().cross(right).normalize();
+      const half=profile.size.clone().multiplyScalar(.5);
+      const extent=(v:THREE.Vector3)=>Math.abs(v.x)*half.x+Math.abs(v.y)*half.y+Math.abs(v.z)*half.z;
+      const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+      const ratio=viewport.width/viewport.height;
+      const distance=(Math.max(extent(right)/(tan*ratio),extent(up)/tan)+extent(direction))*1.16;
+      targetPos.copy(lookTarget).addScaledVector(direction,Math.max(1.25,distance));
+    }
     camera.position.set(targetPos.x, targetPos.y, targetPos.z);
     camera.lookAt(lookTarget);
     if (controlsRef.current) {
       controlsRef.current.target.copy(lookTarget);
       controlsRef.current.update();
     }
-  }, [cameraPreset, camera]);
+  }, [cameraPreset, camera,profile,viewport.width,viewport.height]);
 
   return (
     <OrbitControls
@@ -55,7 +69,7 @@ const CameraManager: React.FC = () => {
       enableDamping={true}
       dampingFactor={0.06}
       minDistance={1.2}
-      maxDistance={6.0}
+      maxDistance={12.0}
       maxPolarAngle={Math.PI * 0.9}
       minPolarAngle={0.1}
     />

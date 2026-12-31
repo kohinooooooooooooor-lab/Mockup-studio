@@ -5,6 +5,7 @@ import { StudioScene } from './components/3d/StudioScene';
 import { Canvas2DStage } from './components/editor/Canvas2DStage';
 import { ExportModal } from './components/export/ExportModal';
 import { ProjectSaveModal } from './components/export/ProjectSaveModal';
+import { ModelProfileLoader } from './components/models/ModelProfileLoader';
 import { ModelBar } from './components/models/ModelBar';
 import { LandingPage } from './components/landing/LandingPage';
 import { ChangelogPage } from './components/changelog/ChangelogPage';
@@ -72,7 +73,7 @@ export const App: React.FC = () => {
     <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-surface-950 font-sans text-surface-100 select-none">
       {/* Top Navigation Bar */}
       <Navbar viewMode={viewMode} setViewMode={setViewMode} />
-      {activePage === 'studio' && <ModelBar />}
+      {activePage === 'studio' && <><ModelBar /><ModelProfileLoader /></>}
 
       {/* Main Content Router */}
       <div className="flex-1 overflow-hidden relative">

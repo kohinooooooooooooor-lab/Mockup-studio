@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import {
   RotateCw,
   Trash2,
@@ -9,6 +9,10 @@ import {
   Move,
 } from 'lucide-react';
 import { useEditorStore } from '../../store/editorStore';
+import {useModelStore} from '../../store/modelStore';
+import {useSceneStore} from '../../store/sceneStore';
+import {createSideMask} from '../../utils/modelProjection';
+import {sideDimensions,sidePixelSize,imageReferenceSize,imageFitScale,imageMaxScale,MIN_PRINT_SCALE,DEFAULT_MAX_PRINT_SCALE,REFERENCE_WIDTH} from '../../utils/printLayout';
 import { renderLayersToCanvasSync, measureTextLayer } from '../../utils/canvasRenderer';
 import { DesignLayer, ImageLayer, TextLayer } from '../../types/editor';
 
@@ -23,6 +27,8 @@ interface ActiveTransform {
 export const Canvas2DStage: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef=useRef<HTMLDivElement>(null);
+  const renderVersion=useRef(0);
   const justTransformedRef = useRef<boolean>(false);
 
   const activeZone = useEditorStore((s) => s.activeZone);
@@ -30,76 +36,58 @@ export const Canvas2DStage: React.FC = () => {
   const selectedLayerId = useEditorStore((s) => s.selectedLayerId);
   const setSelectedLayerId = useEditorStore((s) => s.setSelectedLayerId);
   const updateLayer = useEditorStore((s) => s.updateLayer);
+  const beginLayerMove=useEditorStore(s=>s.beginLayerMove);
   const deleteLayer = useEditorStore((s) => s.deleteLayer);
   const duplicateLayer = useEditorStore((s) => s.duplicateLayer);
   const setActiveTab = useEditorStore((s) => s.setActiveTab);
   const colors = useEditorStore((s) => s.colors);
+  const background=useSceneStore(s=>s.backgroundColor);
+  const entry=useModelStore(s=>s.entries.find(e=>e.id===s.selected));
+  const profile=useModelStore(s=>s.profile?.url===s.entries.find(e=>e.id===s.selected)?.url?s.profile:null);
 
   const [activeTransform, setActiveTransform] = useState<ActiveTransform | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
   const [isScaling, setIsScaling] = useState(false);
   const [snapGuides, setSnapGuides] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
-  const [containerWidth, setContainerWidth] = useState(360);
+  const [stageSize,setStageSize]=useState({width:360,height:600});
+  const side=profile?sideDimensions(profile.size,activeZone):{width:1,height:1};
+  const aspect=side.width/side.height;
+  const pixels=sidePixelSize(side,1200);
+  const mask=useMemo(()=>profile?createSideMask(profile,activeZone,1200):null,[profile,activeZone]);
+  const boardWidth=Math.max(1,Math.min(stageSize.width-32,(Math.max(1,stageSize.height-160))*aspect,720));
+  const boardHeight=boardWidth/aspect;
 
   const zoneLayers = layers.filter((l) => l.zone === activeZone);
   const selectedLayer = layers.find((l) => l.id === selectedLayerId && l.zone === activeZone);
 
-  // Measure container dimensions continuously for pixel-perfect gizmo sizing
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const updateSize = () => {
-      if (containerRef.current) {
-        const w = containerRef.current.clientWidth;
-        if (w > 0) setContainerWidth(w);
-      }
+  // Measure the available viewport, not an assumed 4:5 template.
+  useEffect(()=>{
+    const element=stageRef.current;if(!element)return;
+    const update=()=>setStageSize({width:element.clientWidth,height:element.clientHeight});
+    update();const observer=new ResizeObserver(update);observer.observe(element);
+    return()=>observer.disconnect();
+  },[]);
+
+  // Draw the real side silhouette and clip artwork at its actual outer edge.
+  const redrawCanvas = useCallback((customLayers?:DesignLayer[])=>{
+    const canvas=canvasRef.current;if(!canvas||!mask)return;
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    const version=++renderVersion.current;
+    const layersToRender=(customLayers||layers).filter(l=>l.zone===activeZone);
+    const draw=()=>{
+      if(renderVersion.current!==version||canvasRef.current!==canvas)return;
+      renderLayersToCanvasSync(ctx,layersToRender,canvas.width,canvas.height,draw);
+      ctx.save();
+      ctx.globalCompositeOperation='destination-over';ctx.fillStyle=colors.body;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0,canvas.width,canvas.height);
+      ctx.restore();
     };
+    draw();
+  },[layers,activeZone,mask,colors.body]);
 
-    updateSize();
-
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.width > 0) {
-          setContainerWidth(entry.contentRect.width);
-        }
-      }
-    });
-
-    observer.observe(containerRef.current);
-    window.addEventListener('resize', updateSize);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', updateSize);
-    };
-  }, []);
-
-  // Helper to re-render 2D canvas with current/temporary layers synchronously
-  const redrawCanvas = useCallback(
-    (customLayers?: DesignLayer[]) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const layersToRender = (customLayers || layers).filter((l) => l.zone === activeZone);
-      renderLayersToCanvasSync(ctx, layersToRender, canvas.width, canvas.height, () => {
-        // Callback if an image just finished async loading
-        if (canvasRef.current) {
-          const context = canvasRef.current.getContext('2d');
-          if (context) {
-            renderLayersToCanvasSync(context, layersToRender, canvas.width, canvas.height);
-          }
-        }
-      });
-    },
-    [layers, activeZone]
-  );
-
-  // Initial & store sync render
-  useEffect(() => {
-    redrawCanvas();
-  }, [redrawCanvas, colors, activeZone]);
+  useEffect(()=>{redrawCanvas();return()=>{renderVersion.current++}},[redrawCanvas]);
 
   // 100% Synchronized Move Dragging with Zero-Latency Real-Time Canvas Redraw
   const handleStartMove = (layer: DesignLayer, e: React.PointerEvent<HTMLDivElement>) => {
@@ -118,6 +106,7 @@ export const Canvas2DStage: React.FC = () => {
     else if (layer.type === 'image') setActiveTab('upload');
     else if (layer.type === 'shape') setActiveTab('clipart');
 
+    beginLayerMove();
     setIsDragging(true);
     justTransformedRef.current = true;
     const startClientX = e.clientX;
@@ -137,8 +126,8 @@ export const Canvas2DStage: React.FC = () => {
       const deltaX = (moveEv.clientX - startClientX) / rect.width;
       const deltaY = (moveEv.clientY - startClientY) / rect.height;
 
-      let newX = Math.max(0.04, Math.min(0.96, initialX + deltaX));
-      let newY = Math.max(0.04, Math.min(0.96, initialY + deltaY));
+      let newX = Math.max(0, Math.min(1, initialX + deltaX));
+      let newY = Math.max(0, Math.min(1, initialY + deltaY));
 
       const snapX = Math.abs(newX - 0.5) < 0.025;
       const snapY = Math.abs(newY - 0.5) < 0.025;
@@ -183,6 +172,7 @@ export const Canvas2DStage: React.FC = () => {
 
   // 100% Synchronized Scaling with Real-Time Canvas Redraw
   const handleStartScale = (layer: DesignLayer, e: React.PointerEvent<HTMLDivElement>) => {
+    if(layer.locked)return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -192,19 +182,25 @@ export const Canvas2DStage: React.FC = () => {
       // Ignore
     }
 
+    beginLayerMove();
     setIsScaling(true);
     justTransformedRef.current = true;
     const startClientX = e.clientX;
     const startClientY = e.clientY;
     const initialScale = layer.scale;
+    const rect=containerRef.current?.getBoundingClientRect();
+    if(!rect){setIsScaling(false);return}
+    const centerX=rect.left+layer.x*rect.width,centerY=rect.top+layer.y*rect.height;
+    const startDistance=Math.max(8,Math.hypot(startClientX-centerX,startClientY-centerY));
+    const maxScale=layer.type==='image'?imageMaxScale(layer,side):Math.max(DEFAULT_MAX_PRINT_SCALE,layer.scale);
 
     let latestScale = initialScale;
 
     const onPointerMove = (moveEv: PointerEvent) => {
       moveEv.preventDefault();
       justTransformedRef.current = true;
-      const delta = (moveEv.clientX - startClientX + (moveEv.clientY - startClientY)) / 160;
-      const newScale = Math.max(0.15, Math.min(3.5, initialScale + delta));
+      const distance=Math.hypot(moveEv.clientX-centerX,moveEv.clientY-centerY);
+      const newScale=Math.max(MIN_PRINT_SCALE,Math.min(maxScale,initialScale*distance/startDistance));
       latestScale = Number(newScale.toFixed(2));
 
       setActiveTransform({ id: layer.id, scale: latestScale });
@@ -235,6 +231,7 @@ export const Canvas2DStage: React.FC = () => {
 
   // 100% Synchronized Rotating with Real-Time Canvas Redraw
   const handleStartRotate = (layer: DesignLayer, e: React.PointerEvent<HTMLDivElement>) => {
+    if(layer.locked)return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -249,6 +246,7 @@ export const Canvas2DStage: React.FC = () => {
     const centerX = rect.left + layer.x * rect.width;
     const centerY = rect.top + layer.y * rect.height;
 
+    beginLayerMove();
     setIsRotating(true);
     justTransformedRef.current = true;
     let latestRotation = layer.rotation;
@@ -297,48 +295,49 @@ export const Canvas2DStage: React.FC = () => {
   };
 
   const centerLayerH = useCallback(() => {
-    if (selectedLayer) updateLayer(selectedLayer.id, { x: 0.5 });
+    if (selectedLayer&&!selectedLayer.locked) updateLayer(selectedLayer.id, { x: 0.5 });
   }, [selectedLayer, updateLayer]);
 
   const centerLayerV = useCallback(() => {
-    if (selectedLayer) updateLayer(selectedLayer.id, { y: 0.5 });
+    if (selectedLayer&&!selectedLayer.locked) updateLayer(selectedLayer.id, { y: 0.5 });
   }, [selectedLayer, updateLayer]);
 
   // Accurate pixel dimensions matching canvas coordinate ratios
   const getLayerBoxSize = (layer: DesignLayer, scaleOverride?: number) => {
     const scale = scaleOverride !== undefined ? scaleOverride : layer.scale;
-    const cWidth = containerWidth || 360;
-    const scaleFactor = cWidth / 800;
+    const scaleFactor = boardWidth / REFERENCE_WIDTH;
 
     if (layer.type === 'text') {
       const textDim = measureTextLayer(layer as TextLayer, 800);
       return {
-        width: Math.max(48, textDim.width * scaleFactor * scale),
-        height: Math.max(32, textDim.height * scaleFactor * scale),
+        width: textDim.width * scaleFactor * scale,
+        height: textDim.height * scaleFactor * scale,
       };
     } else if (layer.type === 'image') {
       const imgLayer = layer as ImageLayer;
-      const baseWidth = 350 * scaleFactor * scale;
-      const aspect = imgLayer.aspectRatio || 1;
+      const ref=imageReferenceSize(imgLayer.aspectRatio);
       return {
-        width: Math.max(48, baseWidth),
-        height: Math.max(48, baseWidth / aspect),
+        width: ref.width*scaleFactor*scale,
+        height: ref.height*scaleFactor*scale,
       };
     } else {
       const baseSize = 250 * scaleFactor * scale;
       return {
-        width: Math.max(48, baseSize),
-        height: Math.max(48, baseSize),
+        width: baseSize,
+        height: baseSize,
       };
     }
   };
 
   return (
-    <div className="relative flex flex-col items-center justify-center p-2 sm:p-6 pt-16 lg:pt-4 w-full h-full overflow-hidden select-none touch-none">
-      {/* 2D Full-Screen Garment Board Container (Guaranteed exact 4:5 Aspect Ratio) */}
+    <div ref={stageRef} className="relative flex flex-col items-center justify-center p-2 sm:p-4 pt-16 lg:pt-4 w-full h-full overflow-hidden select-none touch-none">
+      {!mask ? <div className="text-sm text-surface-400 text-center p-4">{entry?.url?'Loading model outline…':'Choose or import a GLB model'}</div>:<>
+      <div className="mb-3 text-center text-xs text-surface-300 font-medium">
+        {entry?.name} · {activeZone==='sleeve_left'?'Left side':activeZone==='sleeve_right'?'Right side':activeZone==='front'?'Front':'Back'}
+      </div>
       <div
         ref={containerRef}
-        className={`relative aspect-[4/5] rounded-3xl border border-surface-700/70 shadow-2xl overflow-hidden flex items-center justify-center select-none touch-none ${
+        className={`relative border border-surface-500/60 shadow-2xl overflow-hidden flex items-center justify-center select-none touch-none shrink-0 ${
           isDragging
             ? 'cursor-grabbing'
             : isRotating
@@ -348,11 +347,10 @@ export const Canvas2DStage: React.FC = () => {
                 : ''
         }`}
         style={{
-          backgroundColor: colors.body,
-          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.85)',
-          width: '100%',
-          maxWidth: 'min(92vw, calc((100dvh - 160px) * 0.8), 540px)',
-          height: 'auto',
+          backgroundColor: background,
+          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.55)',
+          width: boardWidth,
+          height: boardHeight,
         }}
         onClick={(e) => {
           if (justTransformedRef.current) return;
@@ -361,14 +359,6 @@ export const Canvas2DStage: React.FC = () => {
           }
         }}
       >
-        {/* Printable Safety Margin Guide */}
-        <div className="absolute inset-5 sm:inset-8 border border-dashed border-primary-400/40 rounded-2xl pointer-events-none flex flex-col justify-between p-2.5 z-10">
-          <span className="text-[10px] font-bold text-primary-400/80 tracking-wider uppercase">
-            {activeZone.replace('_', ' ')} Printable Area
-          </span>
-          <span className="text-[10px] font-semibold text-primary-400/50 self-end">12" × 16"</span>
-        </div>
-
         {/* Center alignment guides */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-25 z-10">
           <div
@@ -383,11 +373,11 @@ export const Canvas2DStage: React.FC = () => {
           />
         </div>
 
-        {/* 2D Canvas Background (Fills 100% of the 4:5 board with zero letterboxing) */}
+        {/* Orthographic model-side projection */}
         <canvas
           ref={canvasRef}
-          width={800}
-          height={1000}
+          width={pixels.width}
+          height={pixels.height}
           className="absolute inset-0 w-full h-full block pointer-events-none z-0"
         />
 
@@ -436,7 +426,7 @@ export const Canvas2DStage: React.FC = () => {
             >
               {isSelected ? (
                 /* Selected Layer Gizmo Bounding Box */
-                <div className="w-full h-full border-2 border-primary-400 rounded-xl bg-primary-500/10 backdrop-blur-[0.5px] relative">
+                <div className="w-full h-full border border-primary-400 relative">
                   {/* Rotation Handle (Top Center Knob with Stem) */}
                   <div className="absolute -top-10 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-auto">
                     <div
@@ -473,12 +463,16 @@ export const Canvas2DStage: React.FC = () => {
 
       {/* Selected Layer Quick Action Floating Pill Bar */}
       {selectedLayer && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 lg:mt-3 flex items-center gap-1.5 p-1.5 bg-surface-950/95 backdrop-blur-xl rounded-2xl border border-surface-700/80 shadow-2xl z-30 animate-fade-in pointer-events-auto">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 mt-3 flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-surface-950/95 backdrop-blur-xl rounded-2xl border border-surface-700/80 shadow-2xl z-30 animate-fade-in pointer-events-auto">
           <div className="px-2 py-1 flex items-center gap-1 text-[11px] font-bold text-surface-300">
             <Move className="w-3 h-3 text-primary-400" />
             <span className="hidden sm:inline">Layer:</span>
             <span className="max-w-[80px] truncate">{selectedLayer.name}</span>
           </div>
+          {selectedLayer.type==='image'&&!selectedLayer.locked&&<>
+            <button className="px-2 py-1.5 rounded-lg bg-surface-800 text-xs" onClick={()=>{useEditorStore.getState().beginLayerMove();updateLayer(selectedLayer.id,{scale:imageFitScale(selectedLayer,side,'fit'),x:.5,y:.5})}}>Fit</button>
+            <button className="px-2 py-1.5 rounded-lg bg-primary-600 text-xs text-white" onClick={()=>{useEditorStore.getState().beginLayerMove();updateLayer(selectedLayer.id,{scale:imageFitScale(selectedLayer,side,'cover'),x:.5,y:.5})}}>Cover</button>
+          </>}
           <div className="w-px h-4 bg-surface-700" />
           <button
             onClick={centerLayerH}
@@ -511,6 +505,7 @@ export const Canvas2DStage: React.FC = () => {
           </button>
         </div>
       )}
+      </>}
     </div>
   );
 };

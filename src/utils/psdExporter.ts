@@ -11,7 +11,9 @@ export async function exportToPSD(
   colors: ShirtColorConfig,
   zone: DesignZone,
   width: number = 2000,
-  height: number = 2000
+  height: number = 2000,
+  mask?:HTMLCanvasElement,
+  transparentBase=false
 ): Promise<Blob> {
   const zoneLayers = layers.filter((l) => l.zone === zone && l.visible);
 
@@ -22,13 +24,13 @@ export async function exportToPSD(
   const baseCtx = baseCanvas.getContext('2d')!;
 
   // Fill background with T-shirt base color
-  baseCtx.fillStyle = colors.body;
-  baseCtx.fillRect(0, 0, width, height);
+  if(!transparentBase){baseCtx.fillStyle=colors.body;baseCtx.fillRect(0,0,width,height)}
+  if(mask){baseCtx.globalCompositeOperation='destination-in';baseCtx.drawImage(mask,0,0);baseCtx.globalCompositeOperation='source-over'}
 
   // 2. Build PSD layers array starting with T-shirt base
   const psdLayers: any[] = [
     {
-      name: `T-Shirt Base (${zone.toUpperCase()})`,
+      name: `Model Base (${zone.toUpperCase()})`,
       canvas: baseCanvas,
       opacity: 1,
       visible: true,
@@ -44,12 +46,13 @@ export async function exportToPSD(
     const ctx = layerCanvas.getContext('2d')!;
 
     // Render this specific layer onto its isolated canvas with all transforms and shapes (star, heart, text, etc.)
-    await renderLayersToCanvas(ctx, [layer], width, height);
+    await renderLayersToCanvas(ctx,[layer],width,height);
+    if(mask){ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);ctx.globalCompositeOperation='source-over'}
 
     psdLayers.push({
       name: `${layer.name || layer.type} (Layer ${i + 1})`,
       canvas: layerCanvas,
-      opacity: layer.opacity,
+      opacity: 1,
       visible: layer.visible,
     });
   }

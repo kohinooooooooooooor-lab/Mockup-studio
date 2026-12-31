@@ -3,6 +3,9 @@ import { ShirtColorConfig, DesignZone } from '../types/shirt';
 import { renderLayersToCanvas } from './canvasRenderer';
 import { exportToPSD } from './psdExporter';
 import { ExportOptions } from '../types/export';
+import type {ModelProfile} from './modelProjection';
+import {createSideMask} from './modelProjection';
+import {sideDimensions,sidePixelSize} from './printLayout';
 
 /**
  * Triggers a browser download for a Blob or Data URL
@@ -116,44 +119,36 @@ export async function generatePrintArtwork(
   layers: DesignLayer[],
   colors: ShirtColorConfig,
   zone: DesignZone,
-  options: ExportOptions
+  options: ExportOptions,
+  profile?:ModelProfile|null
 ): Promise<Blob | string> {
   const size = options.resolution === 'print_300dpi' ? 3000 : 2000;
 
+  const dim=profile?sidePixelSize(sideDimensions(profile.size,zone),size):{width:size,height:size};
+  const mask=profile?createSideMask(profile,zone,size):undefined;
   if (options.format === 'psd') {
-    return await exportToPSD(layers, colors, zone, size, size);
+    return await exportToPSD(layers, colors, zone, dim.width,dim.height,mask,options.background==='transparent');
   }
 
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = dim.width;
+  canvas.height = dim.height;
   const ctx = canvas.getContext('2d')!;
 
   const zoneLayers = layers.filter((l) => l.zone === zone && l.visible);
 
-  // If background is not transparent, fill shirt base color
-  if (options.background !== 'transparent') {
-    ctx.fillStyle = colors.body;
-    ctx.fillRect(0, 0, size, size);
+  await renderLayersToCanvas(ctx,zoneLayers,dim.width,dim.height);
+  if(options.background!=='transparent'){
+    ctx.save();ctx.globalCompositeOperation='destination-over';ctx.fillStyle=colors.body;
+    ctx.fillRect(0,0,dim.width,dim.height);ctx.restore();
   }
-
-  await renderLayersToCanvas(ctx, zoneLayers, size, size);
-
-  // Optional print guides/dimensions overlay
-  if (options.includeMeasurements) {
+  if(mask){
+    ctx.save();ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);ctx.restore();
+  }
+  if(options.includeMeasurements){
     ctx.save();
-    ctx.strokeStyle = 'rgba(99, 102, 241, 0.4)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([16, 8]);
-    ctx.strokeRect(size * 0.15, size * 0.15, size * 0.7, size * 0.7);
-
-    ctx.fillStyle = 'rgba(99, 102, 241, 0.8)';
-    ctx.font = `bold ${size * 0.02}px sans-serif`;
-    ctx.fillText(
-      `Print Area Bounds: 12" x 16" (300 DPI) - ${zone.toUpperCase()}`,
-      size * 0.16,
-      size * 0.14
-    );
+    ctx.strokeStyle='rgba(99,102,241,.65)';ctx.lineWidth=2;
+    ctx.setLineDash([12,8]);ctx.strokeRect(2,2,Math.max(0,dim.width-4),Math.max(0,dim.height-4));
     ctx.restore();
   }
 

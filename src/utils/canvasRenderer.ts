@@ -1,4 +1,5 @@
 import { DesignLayer, ImageLayer, TextLayer, ShapeLayer } from '../types/editor';
+import { imageReferenceSize, REFERENCE_WIDTH } from './printLayout';
 
 /**
  * Draws curved text along an arc on a 2D canvas context
@@ -338,9 +339,9 @@ export function renderLayersToCanvasSync(
     } else if (layer.type === 'image') {
       const imgLayer = layer as ImageLayer;
       const img = getCachedImage(imgLayer.src);
-      const baseSize = 350 * (width / 800);
-      const w = baseSize;
-      const h = baseSize / (imgLayer.aspectRatio || 1);
+      const reference=imageReferenceSize(imgLayer.aspectRatio);
+      const w=reference.width*width/REFERENCE_WIDTH;
+      const h=reference.height*width/REFERENCE_WIDTH;
 
       if (img) {
         ctx.drawImage(img, -w / 2, -h / 2, w, h);

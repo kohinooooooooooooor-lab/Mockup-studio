@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import type { DesignZone } from '../types/shirt';
+import {sideDimensions} from './printLayout.js';
 
 export function zoneDirection(zone: DesignZone): THREE.Vector3 {
   return new THREE.Vector3(zone === 'sleeve_left' ? -1 : zone === 'sleeve_right' ? 1 : 0, 0, zone === 'front' ? 1 : zone === 'back' ? -1 : 0);
@@ -17,11 +18,19 @@ export function basis(normal: THREE.Vector3) {
   return { right, up, orientation: new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal)) };
 }
 export function zoneWidth(zone: DesignZone, size: THREE.Vector3) {
-  return Math.max(.08, zone === 'front' || zone === 'back' ? size.x : size.z);
+  return sideDimensions(size,zone).width;
 }
 export function zoneCoordinates(point: THREE.Vector3, zone: DesignZone, size: THREE.Vector3) {
   const {right}=basis(zoneDirection(zone));
-  return {x: THREE.MathUtils.clamp(.5+point.dot(right)/zoneWidth(zone,size),0,1), y: THREE.MathUtils.clamp(.5-point.y/Math.max(size.y,.08),0,1)};
+  return {x: THREE.MathUtils.clamp(.5+point.dot(right)/zoneWidth(zone,size),0,1), y: THREE.MathUtils.clamp(.5-point.y/Math.max(size.y,.001),0,1)};
+}
+export function sideProjection(zone:DesignZone,x:number,y:number,size:THREE.Vector3) {
+  const normal=zoneDirection(zone),{right}=basis(normal),dim=sideDimensions(size,zone);
+  return {
+    point:right.multiplyScalar((x-.5)*dim.width).add(new THREE.Vector3(0,(.5-y)*dim.height,0)),
+    normal,
+    depth:Math.max(.035,Math.abs(normal.x)*size.x+Math.abs(normal.z)*size.z+.02)
+  };
 }
 export function findZoneSurface(meshes: THREE.Mesh[], zone: DesignZone, x: number, y: number, size: THREE.Vector3) {
   const normal=zoneDirection(zone), {right}=basis(normal);
@@ -45,9 +54,11 @@ export function findZoneSurface(meshes: THREE.Mesh[], zone: DesignZone, x: numbe
 
 /** Clip to the near, outward-facing surface only. A front projector must never
  * paint a rear triangle, even when the model is a thin double-sided shell. */
-export function surfaceDecal(mesh: THREE.Mesh, point: THREE.Vector3, normal: THREE.Vector3, width: number, depth: number): THREE.BufferGeometry {
+export function surfaceDecal(mesh: THREE.Mesh, point: THREE.Vector3, normal: THREE.Vector3, width: number, depth: number, height=width, rotation=0): THREE.BufferGeometry {
   const {orientation}=basis(normal);
-  const raw=new DecalGeometry(mesh,point,orientation,new THREE.Vector3(width,width,depth));
+  // Canvas rotation is clockwise in its downwards Y coordinate; the projector's Y is up.
+  const oriented=new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeRotationFromEuler(orientation).multiply(new THREE.Matrix4().makeRotationZ(-THREE.MathUtils.degToRad(rotation))));
+  const raw=new DecalGeometry(mesh,point,oriented,new THREE.Vector3(width,height,depth));
   const p=raw.getAttribute('position'), n=raw.getAttribute('normal'), uv=raw.getAttribute('uv');
   const outP:number[]=[], outN:number[]=[], outUV:number[]=[];
   const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(), face=new THREE.Vector3();
