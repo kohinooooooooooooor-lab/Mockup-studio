@@ -15,30 +15,30 @@
     "sha256": "174d2439c1505a928e189234209a65656646c89c9c6344963c9f5c82b30831f1"
   },
   {
-    "id": "hoodie",
     "name": "Hoodie",
     "title": "Hoodie",
-    "author": "Virtual Pandora (https://sketchfab.com/virtualpandora)",
-    "source": "https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f",
+    "author": "Alexander Kurmanin (https://sketchfab.com/kurmanin)",
+    "source": "https://sketchfab.com/3d-models/hoodie-d51e89bfa33646ba8771ddf972dc1af2",
+    "published": "2022-05-18",
+    "provenance": "Conventional GLTF garment authored by tailor; Marvelous Designer tag; published May 2022. Geometry inspected: broad comparatively smooth torso, folded hood and some sleeve creases.",
+    "id": "hoodie",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "published": "2021-03-20",
-    "provenance": "Creator states CLO3D.",
-    "bytes": 7140940,
-    "sha256": "1a51e55972c8f5d1cdc4e629cd6daa48722f330c8251373018aba1b1a9f4bb7d"
+    "bytes": 10135764,
+    "sha256": "d58a9f622f55a222692f956fe1aaaa6a85d167eb3c3f0e82d941d7f6f0357e3e"
   },
   {
-    "id": "sweatshirt",
     "name": "Sweatshirt",
-    "title": "Female sweatshirt for Metahuman",
-    "author": "Alexander Kurmanin (https://sketchfab.com/kurmanin)",
-    "source": "https://sketchfab.com/3d-models/female-sweatshirt-for-metahuman-3b58e05f01e1476a9205dcd4f0fd31fa",
+    "title": "Sweater Pack",
+    "author": "MadeByYeshe (https://sketchfab.com/MadeByYeshe)",
+    "source": "https://sketchfab.com/3d-models/sweater-pack-50fc69ff7a9a4f91ad721b44e898772d",
+    "published": "2025-10-27",
+    "provenance": "Author states Marvelous Designer, Blender remesh, Substance Painter. Geometry inspected: smooth straight torso, long sleeves, minor sleeve creases. 7,424 triangles vs 3,990 on previous sweatshirt.",
+    "id": "sweatshirt",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "published": "2023-03-31",
-    "provenance": "Creator describes their atelier garment, tags CLO3D; conventional FBX low-poly mesh with UVs.",
-    "bytes": 2594928,
-    "sha256": "98bbc965c8bfba0bb346e161b1e96a6e29f253dc8c5427777fe3089fdad1c282"
+    "bytes": 2626444,
+    "sha256": "09d9829d756ccb93530741c923a56a30905a607c601c75ab4fb058a9c68c665b"
   },
   {
     "id": "bomber",

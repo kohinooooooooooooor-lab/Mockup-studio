@@ -4,8 +4,8 @@ export interface ModelEntry { id: string; name: string; source?: string; author?
 export const templates: ModelEntry[] = [
   {id:'tshirt',name:'Short-sleeve T-shirt'},
   {id:'oversize',name:'Oversize T-shirt'},
-  {id:'hoodie',name:'Hoodie',source:'https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f'},
-  {id:'sweatshirt',name:'Sweatshirt',source:'https://sketchfab.com/3d-models/female-sweatshirt-for-metahuman-3b58e05f01e1476a9205dcd4f0fd31fa'},
+  {id:'hoodie',name:'Hoodie',source:'https://sketchfab.com/3d-models/hoodie-d51e89bfa33646ba8771ddf972dc1af2'},
+  {id:'sweatshirt',name:'Sweatshirt',source:'https://sketchfab.com/3d-models/sweater-pack-50fc69ff7a9a4f91ad721b44e898772d'},
   {id:'bomber',name:'Bomber jacket',source:'https://sketchfab.com/3d-models/bomber-jacket-5817f81376c3490d941bb1b604881d26'},
   {id:'cap',name:'Baseball cap',source:'https://sketchfab.com/3d-models/baseball-cap-1c1d34d73fd94e6b9e8f82b1eb7194a0'},
   {id:'flag',name:'Flag / cloth banner'},

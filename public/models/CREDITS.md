@@ -11,18 +11,18 @@ The listed GLBs were downloaded from their creators’ Sketchfab pages on 2026-1
 - Original downloaded GLB unchanged. Viewer rotates model to align the garment front.
 
 ## Hoodie
-- **Hoodie** by Virtual Pandora (https://sketchfab.com/virtualpandora)
-- Original: https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f
+- **Hoodie** by Alexander Kurmanin (https://sketchfab.com/kurmanin)
+- Original: https://sketchfab.com/3d-models/hoodie-d51e89bfa33646ba8771ddf972dc1af2
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Published: 2021-03-20; provenance: Creator states CLO3D.
-- SHA-256: `1a51e55972c8f5d1cdc4e629cd6daa48722f330c8251373018aba1b1a9f4bb7d`
+- Published: 2022-05-18; provenance: Conventional GLTF garment authored by tailor; Marvelous Designer tag; published May 2022. Geometry inspected: broad comparatively smooth torso, folded hood and some sleeve creases.
+- SHA-256: `d58a9f622f55a222692f956fe1aaaa6a85d167eb3c3f0e82d941d7f6f0357e3e`
 
 ## Sweatshirt
-- **Female sweatshirt for Metahuman** by Alexander Kurmanin (https://sketchfab.com/kurmanin)
-- Original: https://sketchfab.com/3d-models/female-sweatshirt-for-metahuman-3b58e05f01e1476a9205dcd4f0fd31fa
+- **Sweater Pack** by MadeByYeshe (https://sketchfab.com/MadeByYeshe)
+- Original: https://sketchfab.com/3d-models/sweater-pack-50fc69ff7a9a4f91ad721b44e898772d
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Published: 2023-03-31; provenance: Creator describes their atelier garment, tags CLO3D; conventional FBX low-poly mesh with UVs.
-- SHA-256: `98bbc965c8bfba0bb346e161b1e96a6e29f253dc8c5427777fe3089fdad1c282`
+- Published: 2025-10-27; provenance: Author states Marvelous Designer, Blender remesh, Substance Painter. Geometry inspected: smooth straight torso, long sleeves, minor sleeve creases. 7,424 triangles vs 3,990 on previous sweatshirt.
+- SHA-256: `09d9829d756ccb93530741c923a56a30905a607c601c75ab4fb058a9c68c665b`
 
 ## Bomber jacket
 - **Bomber Jacket** by Arsen Ismailov (https://sketchfab.com/fdgasd7)
