@@ -1,1 +1,82 @@
-[]
+[
+  {
+    "id": "oversize",
+    "name": "Oversize T-shirt",
+    "title": "Oversize T-Shirt (FREE)",
+    "author": "erebus3d (https://sketchfab.com/erebus3d)",
+    "source": "https://sketchfab.com/3d-models/oversize-t-shirt-free-679118b2f75548daaff9910f1aad90bc",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "published": "2023-10-31",
+    "provenance": "Traditional FBX garment mesh: named fabric, separate mesh primitives and UVs; creator does not explicitly state whether AI was used.",
+    "bytes": 11852436,
+    "sha256": "a3d2a6f739aac06a2a647fee5d3a79a8d38547867a455ee86658e1083ae500d6",
+    "originalSha256": "7b6712aa7813caf0c7491b650a89313176f61207bc7365f2ff724e32983cc22d",
+    "modifications": "Mockup Studio: removed baked base color, occlusion/metallic and specular texture data for blank recoloring and file size; mesh geometry and normal texture unchanged."
+  },
+  {
+    "id": "hoodie",
+    "name": "Hoodie",
+    "title": "Hoodie",
+    "author": "Virtual Pandora (https://sketchfab.com/virtualpandora)",
+    "source": "https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "published": "2021-03-20",
+    "provenance": "Creator states CLO3D.",
+    "bytes": 7140940,
+    "sha256": "1a51e55972c8f5d1cdc4e629cd6daa48722f330c8251373018aba1b1a9f4bb7d"
+  },
+  {
+    "id": "sweatshirt",
+    "name": "Sweatshirt",
+    "title": "Female sweatshirt for Metahuman",
+    "author": "Alexander Kurmanin (https://sketchfab.com/kurmanin)",
+    "source": "https://sketchfab.com/3d-models/female-sweatshirt-for-metahuman-3b58e05f01e1476a9205dcd4f0fd31fa",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "published": "2023-03-31",
+    "provenance": "Creator describes their atelier garment, tags CLO3D; conventional FBX low-poly mesh with UVs.",
+    "bytes": 2594928,
+    "sha256": "98bbc965c8bfba0bb346e161b1e96a6e29f253dc8c5427777fe3089fdad1c282"
+  },
+  {
+    "id": "bomber",
+    "name": "Bomber jacket",
+    "title": "Bomber Jacket",
+    "author": "Arsen Ismailov (https://sketchfab.com/fdgasd7)",
+    "source": "https://sketchfab.com/3d-models/bomber-jacket-5817f81376c3490d941bb1b604881d26",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "published": "2024-11-27",
+    "provenance": "Creator states Marvelous Designer and retopology in Blender.",
+    "bytes": 3149852,
+    "sha256": "b8bdc23ecbf7a3cfed3d74db21cf9dae7fe3cb213a28e55cd32f0227e1f956fb"
+  },
+  {
+    "id": "cap",
+    "name": "Baseball cap",
+    "title": "Baseball Cap",
+    "author": "Scott VanArsdale (https://sketchfab.com/vanart)",
+    "source": "https://sketchfab.com/3d-models/baseball-cap-1c1d34d73fd94e6b9e8f82b1eb7194a0",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "published": "2017-07-26",
+    "provenance": "Pre-generative-3D-era upload, creator describes Photoshop 3D.",
+    "bytes": 7255444,
+    "sha256": "fb7209db19b4c54447ff6af4ea109c9fbd8d780f30b848575279786f7e899250"
+  },
+  {
+    "id": "tote",
+    "name": "Canvas tote",
+    "title": "Batik Beach Tote Bag",
+    "author": "eeelabvisual (https://sketchfab.com/eeelabvisual)",
+    "source": "https://sketchfab.com/3d-models/batik-beach-tote-bag-12b908ac5af54e79bb0aed793e7c66c7",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "published": "2021-04-17",
+    "provenance": "Pre-generative-3D-era upload; conventional FBX mesh. Original batik print is replaced by a plain material in editor.",
+    "bytes": 731152,
+    "sha256": "a8b87b28005376dbb5f3457e6f92be773bd9345e02193ffa83ac16c1b165f107"
+  }
+]

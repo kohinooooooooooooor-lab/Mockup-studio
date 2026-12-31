@@ -15,7 +15,8 @@ export const ModelBar:React.FC=()=>{
  <button className="bg-primary-600 rounded-lg px-3 py-2" onClick={()=>pick(selected)}>{entry?.url?'Replace GLB':'Import GLB'}</button>
  <button className="bg-surface-800 rounded-lg px-3 py-2" onClick={()=>pick()}>+ Add model</button>
  {entry?.url&&<button className="bg-surface-800 rounded-lg px-3 py-2" onClick={rotate}>Rotate model 90°</button>}
- {!entry?.url&&entry?.source&&<a href={entry.source} target="_blank" rel="noreferrer" className="text-primary-300 underline">Model candidate</a>}
+ {entry?.source&&<a href={entry.source} target="_blank" rel="noreferrer" className="text-primary-300 underline">{entry.bundled?entry.author??'Model source':'Model candidate'}</a>}
+ {entry?.licenseUrl&&<a href={entry.licenseUrl} target="_blank" rel="noreferrer" className="underline text-surface-300">{entry.license}</a>}
  <input ref={file} type="file" accept=".glb,model/gltf-binary" hidden onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{setMessage('Importing…');await importModel(f,target.current);setMessage('Saved on this device')}catch(err){setMessage(String(err))}}}/>
  {message&&<span role="status" className="text-surface-200">{message}</span>}
  </div>

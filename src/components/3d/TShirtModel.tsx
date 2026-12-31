@@ -15,6 +15,7 @@ export const TShirtModel:React.FC<{url:string}>=({url})=>{
  const colors=useEditorStore(s=>s.colors), fabric=useEditorStore(s=>s.fabric),layers=useEditorStore(s=>s.layers);
  const {isTurntableActive,turntableSpeed,wireframe}=useSceneStore();
  const yaw=useModelStore(s=>s.yaw);
+ const bundled=useModelStore(s=>Boolean(s.entries.find(e=>e.id===s.selected)?.bundled));
  const prepared=useMemo(()=>{
    scene.updateMatrixWorld(true);
    const box=new THREE.Box3().setFromObject(scene), center=box.getCenter(new THREE.Vector3()), size=box.getSize(new THREE.Vector3());
@@ -32,9 +33,11 @@ export const TShirtModel:React.FC<{url:string}>=({url})=>{
  useEffect(()=>()=>{prepared.meshes.forEach(({geometry,material})=>{geometry.dispose();(Array.isArray(material)?material:[material]).forEach(m=>m.dispose())})},[prepared]);
  useEffect(()=>{prepared.meshes.forEach(({material})=>(Array.isArray(material)?material:[material]).forEach(m=>{
    if(m instanceof THREE.MeshStandardMaterial||m instanceof THREE.MeshPhysicalMaterial){
-     m.color.set(colors.body);m.roughness=fabric.roughness;m.metalness=fabric.metalness;m.wireframe=wireframe;m.needsUpdate=true;
-   } else if(m instanceof THREE.MeshBasicMaterial){m.color.set(colors.body);m.wireframe=wireframe;m.needsUpdate=true}
- }))},[prepared,colors.body,fabric,wireframe]);
+     const hardware=bundled&&/metal|plastic|zipper_teeth|holes|blinn1SG/i.test(m.name);
+     if(!hardware){if(bundled)m.map=null; m.color.set(colors.body);m.roughness=fabric.roughness;m.metalness=fabric.metalness;}
+     m.wireframe=wireframe;m.needsUpdate=true;
+   } else if(m instanceof THREE.MeshBasicMaterial){if(bundled)m.map=null;m.color.set(colors.body);m.wireframe=wireframe;m.needsUpdate=true}
+ }))},[prepared,colors.body,fabric,wireframe,bundled]);
  const canvases=useMemo(()=>Object.fromEntries(zones.map(z=>{const c=document.createElement('canvas');c.width=c.height=1024;return [z,c]})) as Record<DesignZone,HTMLCanvasElement>,[]);
  const textures=useMemo(()=>Object.fromEntries(zones.map(z=>{const t=new THREE.CanvasTexture(canvases[z]);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return[z,t]})) as Record<DesignZone,THREE.CanvasTexture>,[canvases]);
  useEffect(()=>()=>Object.values(textures).forEach(t=>t.dispose()),[textures]);

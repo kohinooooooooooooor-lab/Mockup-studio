@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export interface ModelEntry { id: string; name: string; source?: string; bundled?: boolean; url?: string; }
+export interface ModelEntry { id: string; name: string; source?: string; author?: string; license?: string; licenseUrl?: string; bundled?: boolean; url?: string; }
 export const templates: ModelEntry[] = [
   {id:'oversize',name:'Oversize T-shirt',source:'https://sketchfab.com/3d-models/oversize-t-shirt-free-679118b2f75548daaff9910f1aad90bc'},
   {id:'hoodie',name:'Hoodie',source:'https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f'},
@@ -33,9 +33,9 @@ export const useModelStore=create<ModelState>((set,get)=>({
   select:id=>set({selected:id,yaw:0}),rotate:()=>set(s=>({yaw:s.yaw+Math.PI/2})),
   restore:async()=>{
     const catalog=await fetch(import.meta.env.BASE_URL+'models/catalog.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
-    const bundled:ModelEntry[]=templates.map(t=>Array.isArray(catalog)&&catalog.some((x:any)=>x.id===t.id)?{...t,bundled:true,url:import.meta.env.BASE_URL+'models/'+t.id+'.glb'}:t);
+    const bundled:ModelEntry[]=templates.map(t=>{const asset=Array.isArray(catalog)?catalog.find((x:any)=>x.id===t.id):undefined;return asset?{...t,source:asset.source,author:asset.author,license:asset.license,licenseUrl:asset.licenseUrl,bundled:true,url:import.meta.env.BASE_URL+'models/'+t.id+'.glb'}:t;});
     const rows=await getModels().catch(()=>[] as StoredModel[]);
-    for(const r of rows){const entry={id:r.id,name:r.name,url:URL.createObjectURL(r.blob)};const i=bundled.findIndex(x=>x.id===r.id);if(i>=0)bundled[i]={...bundled[i],...entry};else bundled.push(entry)}
+    for(const r of rows){const entry={id:r.id,name:r.name,url:URL.createObjectURL(r.blob),bundled:false,source:undefined,author:undefined,license:undefined,licenseUrl:undefined};const i=bundled.findIndex(x=>x.id===r.id);if(i>=0)bundled[i]={...bundled[i],...entry};else bundled.push(entry)}
     set({entries:bundled});
   },
   importModel:async(file,id)=>{
@@ -46,7 +46,7 @@ export const useModelStore=create<ModelState>((set,get)=>({
     const value={id:selected,name:old?.name??file.name.replace(/\.glb$/i,''),blob:file};
     await putModel(value);
     const url=URL.createObjectURL(file);if(old?.url?.startsWith('blob:'))URL.revokeObjectURL(old.url);
-    const entry={...old,id:selected,name:value.name,url};
+    const entry={id:selected,name:value.name,url,bundled:false};
     set(s=>({entries:s.entries.some(e=>e.id===selected)?s.entries.map(e=>e.id===selected?entry:e):[...s.entries,entry],selected,yaw:0}));
   },
 }));
