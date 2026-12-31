@@ -25,10 +25,22 @@ export function zoneCoordinates(point: THREE.Vector3, zone: DesignZone, size: TH
 }
 export function findZoneSurface(meshes: THREE.Mesh[], zone: DesignZone, x: number, y: number, size: THREE.Vector3) {
   const normal=zoneDirection(zone), {right}=basis(normal);
-  const origin=right.multiplyScalar((x-.5)*zoneWidth(zone,size)).add(new THREE.Vector3(0,(.5-y)*size.y,0)).addScaledVector(normal,3);
-  const ray=new THREE.Raycaster(origin,normal.clone().negate());
-  const hit=ray.intersectObjects(meshes,false).find(h=>h.face && h.face.normal.dot(normal)>.05);
-  return hit ? {point:hit.point,normal} : null;
+  const ray=new THREE.Raycaster(undefined,normal.clone().negate());
+  const cast=(u:number,v:number)=>{
+    if(u<0||u>1||v<0||v>1)return null;
+    ray.ray.origin.copy(right).multiplyScalar((u-.5)*zoneWidth(zone,size)).add(new THREE.Vector3(0,(.5-v)*size.y,0)).addScaledVector(normal,3);
+    const hit=ray.intersectObjects(meshes,false).find(h=>h.face && h.face.normal.dot(normal)>.05);
+    return hit?{point:hit.point,normal}:null;
+  };
+  const exact=cast(x,y);if(exact)return exact;
+  // Some reference garments are open or have a hole at their template center.
+  // Search nearby points only for initial 2D placement; direct surface drag is exact.
+  for(const d of [.04,.08,.14,.22,.32,.45]){
+    for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,d],[d,-d],[-d,-d]]){
+      const hit=cast(x+dx,y+dy);if(hit)return hit;
+    }
+  }
+  return null;
 }
 
 /** Clip to the near, outward-facing surface only. A front projector must never

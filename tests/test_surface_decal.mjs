@@ -28,3 +28,9 @@ assert.equal(surfaceDecal(sheet,new THREE.Vector3(),normal.clone().negate(),.8,.
 assert(surfaceDecal(reversed,new THREE.Vector3(),normal.clone().negate(),.8,.1).getAttribute('position').count>0);
 assert.equal(surfaceDecal(reversed,new THREE.Vector3(),normal,.8,.1).getAttribute('position').count,0);
 console.log('PASS: isolated front/back projections on a single-sheet flag');
+const left=new THREE.Mesh(new THREE.BoxGeometry(.38,1,.05),new THREE.MeshBasicMaterial());
+const right=new THREE.Mesh(new THREE.BoxGeometry(.38,1,.05),new THREE.MeshBasicMaterial());
+left.position.x=-.31;right.position.x=.31;left.updateMatrixWorld(true);right.updateMatrixWorld(true);
+const near=findZoneSurface([left,right],'front',.5,.5,new THREE.Vector3(1,1,.05));
+assert(near&&Math.abs(near.point.x)>.10,'Open garments must find neighboring fabric at initial placement.');
+console.log('PASS: initial placement on open garment avoids center gap');
