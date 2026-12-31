@@ -1,13 +1,14 @@
 # Model attribution and licenses
 
-All listed GLBs were downloaded from the creators’ Sketchfab pages on 2026-12-31. Five source GLBs are unchanged. The oversize GLB was optimized by removing unused baked color, occlusion/metallic and specular texture data; geometry and normal texture remain unchanged. Mockup Studio displays editable colors and hides original base-color maps on fabric materials to make blank mockups, without generating geometry. Their licenses are separate from the MIT application code.
+The listed GLBs were downloaded from their creators’ Sketchfab pages on 2026-12-31. The files are unchanged. Mockup Studio applies editable materials, suppresses fabric texture/bump maps for a clean view, and rotates selected models in the viewer. Asset licenses are separate from the MIT application code.
 
-## Oversize T-shirt
-- **Oversize T-Shirt (FREE)** by erebus3d (https://sketchfab.com/erebus3d)
-- Original: https://sketchfab.com/3d-models/oversize-t-shirt-free-679118b2f75548daaff9910f1aad90bc
+## Short-sleeve T-shirt
+- **T Shirt** by funlab117 (https://sketchfab.com/funlab117)
+- Original: https://sketchfab.com/3d-models/t-shirt-c1a3e5eb9b5445f4b7d4be82f1127eba
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Published: 2023-10-31; provenance: Traditional FBX garment mesh: named fabric, separate mesh primitives and UVs; creator does not explicitly state whether AI was used.
-- SHA-256: `a3d2a6f739aac06a2a647fee5d3a79a8d38547867a455ee86658e1083ae500d6`
+- Published: 2022-11-01; provenance: GLTF basic shirt, CLO3D tag; published 2022, conventional garment geometry; author does not explicitly state whether AI was used. Geometry inspected: short sleeves, comparatively smooth front/back with minor folds.
+- SHA-256: `174d2439c1505a928e189234209a65656646c89c9c6344963c9f5c82b30831f1`
+- Original downloaded GLB unchanged. Viewer rotates model to align the garment front.
 
 ## Hoodie
 - **Hoodie** by Virtual Pandora (https://sketchfab.com/virtualpandora)
@@ -37,10 +38,11 @@ All listed GLBs were downloaded from the creators’ Sketchfab pages on 2026-12-
 - Published: 2017-07-26; provenance: Pre-generative-3D-era upload, creator describes Photoshop 3D.
 - SHA-256: `fb7209db19b4c54447ff6af4ea109c9fbd8d780f30b848575279786f7e899250`
 
-## Canvas tote
-- **Batik Beach Tote Bag** by eeelabvisual (https://sketchfab.com/eeelabvisual)
-- Original: https://sketchfab.com/3d-models/batik-beach-tote-bag-12b908ac5af54e79bb0aed793e7c66c7
+## Flag / cloth banner
+- **Cloth Fabric Hanging Wall Banner Flag Poster** by mikpav (https://sketchfab.com/mikpav)
+- Original: https://sketchfab.com/3d-models/cloth-fabric-hanging-wall-banner-flag-poster-45e786c1ad634bffa8348154ef9751cd
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Published: 2021-04-17; provenance: Pre-generative-3D-era upload; conventional FBX mesh. Original batik print is replaced by a plain material in editor.
-- SHA-256: `a8b87b28005376dbb5f3457e6f92be773bd9345e02193ffa83ac16c1b165f107`
+- Published: 2022-02-04; provenance: Author states Simply Cloth Pro Blender add-on. Geometry inspected: single untextured square sheet, no pole.
+- SHA-256: `340473bf71dfa8fc6035f98fb0796866cdd993ce15f0f01052302902520e939a`
+- Original downloaded GLB unchanged. Viewer rotates to front and supports the reverse side of the single sheet.
 

@@ -7,7 +7,7 @@ import {useSceneStore} from '../../store/sceneStore';
 import {useModelStore} from '../../store/modelStore';
 import {renderLayersToCanvas} from '../../utils/canvasRenderer';
 import {DesignLayer} from '../../types/editor';
-import {findZoneSurface,surfaceDecal,zoneCoordinates,zoneOf} from '../../utils/surfaceDecal';
+import {findZoneSurface,surfaceDecal,zoneCoordinates,zoneOf,reverseProjectionMesh} from '../../utils/surfaceDecal';
 
 const noRaycast=()=>{};
 const Print:React.FC<{layer:DesignLayer;meshes:THREE.Mesh[];size:THREE.Vector3;modelId:string;order:number}> = ({layer,meshes,size,modelId,order}) => {
@@ -49,23 +49,31 @@ export const TShirtModel:React.FC<{url:string}>=({url})=>{
   const colors=useEditorStore(s=>s.colors), fabric=useEditorStore(s=>s.fabric), layers=useEditorStore(s=>s.layers);
   const {isTurntableActive,turntableSpeed,wireframe,placementMode}=useSceneStore();
   const yaw=useModelStore(s=>s.yaw), modelId=useModelStore(s=>s.selected);
-  const bundled=useModelStore(s=>Boolean(s.entries.find(e=>e.id===s.selected)?.bundled));
+  const entry=useModelStore(s=>s.entries.find(e=>e.id===s.selected));
+  const bundled=Boolean(entry?.bundled), rotationY=entry?.rotationY??0, singleSheet=Boolean(entry?.singleSheet);
   const prepared=useMemo(()=>{
     scene.updateMatrixWorld(true);
-    const box=new THREE.Box3().setFromObject(scene),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-    const scale=1.65/Math.max(size.x,size.y,size.z,.001);
-    const norm=new THREE.Matrix4().makeScale(scale,scale,scale).multiply(new THREE.Matrix4().makeTranslation(-center.x,-center.y,-center.z));
-    const meshes:THREE.Mesh[]=[];
+    const align=new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(rotationY));
+    const box=new THREE.Box3(),meshes:THREE.Mesh[]=[];
     scene.traverse(obj=>{
       if(!(obj instanceof THREE.Mesh)||!obj.geometry?.getAttribute('position'))return;
-      const geometry=obj.geometry.clone().applyMatrix4(norm.clone().multiply(obj.matrixWorld));
+      const geometry=obj.geometry.clone().applyMatrix4(align.clone().multiply(obj.matrixWorld));
+      geometry.computeBoundingBox();if(geometry.boundingBox)box.union(geometry.boundingBox);
       if(!geometry.getAttribute('normal'))geometry.computeVertexNormals();
       const material=Array.isArray(obj.material)?obj.material.map(m=>m.clone()):obj.material.clone();
       const mesh=new THREE.Mesh(geometry,material);
       mesh.updateMatrixWorld(true);meshes.push(mesh);
     });
-    return {meshes,size:size.multiplyScalar(scale)};
-  },[scene]);
+    const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
+    const scale=1.65/Math.max(size.x,size.y,size.z,.001);
+    const norm=new THREE.Matrix4().makeScale(scale,scale,scale).multiply(new THREE.Matrix4().makeTranslation(-center.x,-center.y,-center.z));
+    meshes.forEach(m=>m.geometry.applyMatrix4(norm));
+    // A true single-sheet cloth has just one oriented triangle layer. Make a
+    // reversed projection-only copy so back-side prints are independent.
+    const reverseMeshes=singleSheet?meshes.map(reverseProjectionMesh):[];
+    return {meshes,reverseMeshes,projectionMeshes:[...meshes,...reverseMeshes],size:size.multiplyScalar(scale)};
+  },[scene,rotationY,singleSheet]);
+  useEffect(()=>()=>prepared.reverseMeshes.forEach(m=>m.geometry.dispose()),[prepared]);
   useEffect(()=>()=>prepared.meshes.forEach(({geometry,material})=>{geometry.dispose();(Array.isArray(material)?material:[material]).forEach(m=>m.dispose())}),[prepared]);
   useEffect(()=>{prepared.meshes.forEach(({material})=>(Array.isArray(material)?material:[material]).forEach(m=>{
     if(m instanceof THREE.MeshStandardMaterial||m instanceof THREE.MeshPhysicalMaterial){
@@ -115,6 +123,6 @@ export const TShirtModel:React.FC<{url:string}>=({url})=>{
   };
   return <group ref={group} dispose={null}>
     {prepared.meshes.map((m,i)=><mesh key={i} geometry={m.geometry} material={m.material} castShadow receiveShadow onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={()=>{drag.current=null}}/>)}
-    {layers.filter(l=>l.visible).map((layer,order)=><Print key={layer.id} layer={layer} meshes={prepared.meshes} size={prepared.size} modelId={modelId} order={order}/>)}
+    {layers.filter(l=>l.visible).map((layer,order)=><Print key={layer.id} layer={layer} meshes={prepared.projectionMeshes} size={prepared.size} modelId={modelId} order={order}/>)}
   </group>;
 };

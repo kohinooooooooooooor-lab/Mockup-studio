@@ -1,13 +1,16 @@
 import { create } from 'zustand';
 
-export interface ModelEntry { id: string; name: string; source?: string; author?: string; license?: string; licenseUrl?: string; bundled?: boolean; url?: string; }
+export interface ModelEntry { id: string; name: string; source?: string; author?: string; license?: string; licenseUrl?: string; bundled?: boolean; url?: string; rotationY?: number; singleSheet?: boolean; }
 export const templates: ModelEntry[] = [
-  {id:'oversize',name:'Oversize T-shirt',source:'https://sketchfab.com/3d-models/oversize-t-shirt-free-679118b2f75548daaff9910f1aad90bc'},
+  {id:'tshirt',name:'Short-sleeve T-shirt'},
+  {id:'oversize',name:'Oversize T-shirt'},
   {id:'hoodie',name:'Hoodie',source:'https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f'},
   {id:'sweatshirt',name:'Sweatshirt',source:'https://sketchfab.com/3d-models/female-sweatshirt-for-metahuman-3b58e05f01e1476a9205dcd4f0fd31fa'},
   {id:'bomber',name:'Bomber jacket',source:'https://sketchfab.com/3d-models/bomber-jacket-5817f81376c3490d941bb1b604881d26'},
   {id:'cap',name:'Baseball cap',source:'https://sketchfab.com/3d-models/baseball-cap-1c1d34d73fd94e6b9e8f82b1eb7194a0'},
-  {id:'tote',name:'Canvas tote'},
+  {id:'flag',name:'Flag / cloth banner'},
+  {id:'patch_round',name:'Round patch'},
+  {id:'patch_rectangle',name:'Rectangular patch'},
 ];
 interface StoredModel {id:string; name:string; blob:Blob}
 const openDB = () => new Promise<IDBDatabase>((resolve,reject)=>{
@@ -33,9 +36,9 @@ export const useModelStore=create<ModelState>((set,get)=>({
   select:id=>set({selected:id,yaw:0}),rotate:()=>set(s=>({yaw:s.yaw+Math.PI/2})),
   restore:async()=>{
     const catalog=await fetch(import.meta.env.BASE_URL+'models/catalog.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
-    const bundled:ModelEntry[]=templates.map(t=>{const asset=Array.isArray(catalog)?catalog.find((x:any)=>x.id===t.id):undefined;return asset?{...t,source:asset.source,author:asset.author,license:asset.license,licenseUrl:asset.licenseUrl,bundled:true,url:import.meta.env.BASE_URL+'models/'+t.id+'.glb'}:t;});
+    const bundled:ModelEntry[]=templates.map(t=>{const asset=Array.isArray(catalog)?catalog.find((x:any)=>x.id===t.id):undefined;return asset?{...t,source:asset.source,author:asset.author,license:asset.license,licenseUrl:asset.licenseUrl,bundled:true,rotationY:asset.rotationY,singleSheet:asset.singleSheet,url:import.meta.env.BASE_URL+'models/'+t.id+'.glb'}:t;});
     const rows=await getModels().catch(()=>[] as StoredModel[]);
-    for(const r of rows){const entry={id:r.id,name:r.name,url:URL.createObjectURL(r.blob),bundled:false,source:undefined,author:undefined,license:undefined,licenseUrl:undefined};const i=bundled.findIndex(x=>x.id===r.id);if(i>=0)bundled[i]={...bundled[i],...entry};else bundled.push(entry)}
+    for(const r of rows){const entry={id:r.id,name:r.name,url:URL.createObjectURL(r.blob),bundled:false,rotationY:undefined,singleSheet:undefined,source:undefined,author:undefined,license:undefined,licenseUrl:undefined};const i=bundled.findIndex(x=>x.id===r.id);if(i>=0)bundled[i]={...bundled[i],...entry};else bundled.push(entry)}
     set({entries:bundled});
   },
   importModel:async(file,id)=>{

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {surfaceDecal,findZoneSurface,zoneOf,zoneCoordinates} from '../.test-build/utils/surfaceDecal.js';
+import {surfaceDecal,findZoneSurface,zoneOf,zoneCoordinates,reverseProjectionMesh} from '../.test-build/utils/surfaceDecal.js';
 // Thin garment proxy: both exterior faces fall within projection depth.
 const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,.04),new THREE.MeshBasicMaterial());
 mesh.updateMatrixWorld(true);
@@ -19,3 +19,12 @@ assert.deepEqual(zoneCoordinates(hit.point,zoneOf(normal),size),{x:.75,y:.25});
 const side=surfaceDecal(mesh,new THREE.Vector3(.5,0,0),new THREE.Vector3(1,0,0),.4,.35);
 assert(side.getAttribute('position').count>0);
 console.log('PASS: front/back isolation, surface positioning, side projection');
+
+const sheet=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+sheet.updateMatrixWorld(true);
+const reversed=reverseProjectionMesh(sheet);
+assert(surfaceDecal(sheet,new THREE.Vector3(),normal,.8,.1).getAttribute('position').count>0);
+assert.equal(surfaceDecal(sheet,new THREE.Vector3(),normal.clone().negate(),.8,.1).getAttribute('position').count,0);
+assert(surfaceDecal(reversed,new THREE.Vector3(),normal.clone().negate(),.8,.1).getAttribute('position').count>0);
+assert.equal(surfaceDecal(reversed,new THREE.Vector3(),normal,.8,.1).getAttribute('position').count,0);
+console.log('PASS: isolated front/back projections on a single-sheet flag');

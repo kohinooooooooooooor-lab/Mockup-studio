@@ -1,0 +1,7 @@
+# Checkpoint 06 — model library quality audit and verified replacements
+- Original Oversize T-Shirt (FREE) file actually contains a gathered-neck long-sleeve garment, confirmed by inspecting the GLB geometry. Removed that misleading asset, left oversize import slot.
+- Removed tote model and slot; added actual short-sleeve T-shirt by funlab117 (CC BY 4.0, original 2022 GLTF/CLO3D tag, relatively smooth front/back; mild folds remain). Another Blender T-shirt sample by Carlos.Maciel was rejected because of pronounced folds and fitted shape.
+- Added square flag/banner by mikpav (CC BY 4.0, Blender Simply Cloth Pro, 2022, one thin cloth mesh without flagpole). Front/back orientation calibrated; single-sheet support preserves independent surface prints on both sides.
+- Existing hoodie, sweatshirt, bomber, cap retained for now. Cap geometry is fairly smooth; hoodie, sweatshirt, bomber have geometrics folds that material changes cannot remove.
+- Round and rectangle patch slots accept user-supplied GLB. No actual assets bundled for these or oversize: still seeking clean, human-authored source with redistribution permission. Most reviewed patches either paid/standard-license, generated, or not cloth. No fake badges or generated replacements.
+- All active bundled asset credits and SHA256 in catalog and CREDITS.md. Original source files unchanged. Stage 05 remains independently restorable in Git history.

@@ -52,3 +52,19 @@ export function surfaceDecal(mesh: THREE.Mesh, point: THREE.Vector3, normal: THR
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(outUV,2));
   return geometry;
 }
+
+/** Reverse a single sheet for projection onto its other side without changing
+ * the visible source model or generating any new garment shape. */
+export function reverseProjectionMesh(mesh: THREE.Mesh): THREE.Mesh {
+  const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
+  for(const key of Object.keys(g.attributes)){
+    const attr=g.getAttribute(key);
+    if(attr instanceof THREE.BufferAttribute){
+      for(let i=0;i<attr.count;i+=3)for(let k=0;k<attr.itemSize;k++){
+        const a=(i+1)*attr.itemSize+k,b=(i+2)*attr.itemSize+k,t=attr.array[a];attr.array[a]=attr.array[b];attr.array[b]=t;
+      }
+      if(key==='normal')for(let i=0;i<attr.array.length;i++)attr.array[i]*=-1;
+    }
+  }
+  const reversed=new THREE.Mesh(g,mesh.material);reversed.updateMatrixWorld(true);return reversed;
+}
