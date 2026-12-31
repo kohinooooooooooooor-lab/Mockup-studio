@@ -4,13 +4,13 @@ export interface ModelEntry { id: string; name: string; source?: string; author?
 export const templates: ModelEntry[] = [
   {id:'tshirt',name:'Short-sleeve T-shirt'},
   {id:'oversize',name:'Oversize T-shirt'},
-  {id:'hoodie',name:'Hoodie',source:'https://sketchfab.com/3d-models/hoodie-d51e89bfa33646ba8771ddf972dc1af2'},
+  {id:'hoodie',name:'Basic hoodie (hood up)',source:'https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f'},
   {id:'sweatshirt',name:'Sweatshirt',source:'https://sketchfab.com/3d-models/sweater-pack-50fc69ff7a9a4f91ad721b44e898772d'},
   {id:'bomber',name:'Bomber jacket',source:'https://sketchfab.com/3d-models/bomber-jacket-5817f81376c3490d941bb1b604881d26'},
   {id:'cap',name:'Baseball cap',source:'https://sketchfab.com/3d-models/baseball-cap-1c1d34d73fd94e6b9e8f82b1eb7194a0'},
   {id:'flag',name:'Flag / cloth banner'},
-  {id:'patch_round',name:'Round patch'},
-  {id:'patch_rectangle',name:'Rectangular patch'},
+  {id:'patch_round',name:'Round patch (blank)'},
+  {id:'patch_rectangle',name:'Rectangular patch (blank)'},
 ];
 interface StoredModel {id:string; name:string; blob:Blob}
 const openDB = () => new Promise<IDBDatabase>((resolve,reject)=>{
@@ -35,8 +35,8 @@ export const useModelStore=create<ModelState>((set,get)=>({
   entries:templates, selected:templates[0].id,yaw:0,
   select:id=>set({selected:id,yaw:0}),rotate:()=>set(s=>({yaw:s.yaw+Math.PI/2})),
   restore:async()=>{
-    const catalog=await fetch(import.meta.env.BASE_URL+'models/catalog.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
-    const bundled:ModelEntry[]=templates.map(t=>{const asset=Array.isArray(catalog)?catalog.find((x:any)=>x.id===t.id):undefined;return asset?{...t,source:asset.source,author:asset.author,license:asset.license,licenseUrl:asset.licenseUrl,bundled:true,rotationY:asset.rotationY,singleSheet:asset.singleSheet,url:import.meta.env.BASE_URL+'models/'+t.id+'.glb'}:t;});
+    const catalog=await fetch(import.meta.env.BASE_URL+'models/catalog.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+    const bundled:ModelEntry[]=templates.map(t=>{const asset=Array.isArray(catalog)?catalog.find((x:any)=>x.id===t.id):undefined;return asset?{...t,source:asset.source,author:asset.author,license:asset.license,licenseUrl:asset.licenseUrl,bundled:true,rotationY:asset.rotationY,singleSheet:asset.singleSheet,url:import.meta.env.BASE_URL+'models/'+t.id+'.glb'+(typeof asset.sha256==='string'?'?v='+asset.sha256.slice(0,12):'')}:t;});
     const rows=await getModels().catch(()=>[] as StoredModel[]);
     for(const r of rows){const entry={id:r.id,name:r.name,url:URL.createObjectURL(r.blob),bundled:false,rotationY:undefined,singleSheet:undefined,source:undefined,author:undefined,license:undefined,licenseUrl:undefined};const i=bundled.findIndex(x=>x.id===r.id);if(i>=0)bundled[i]={...bundled[i],...entry};else bundled.push(entry)}
     set({entries:bundled});

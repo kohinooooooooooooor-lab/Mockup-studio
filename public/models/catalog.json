@@ -8,24 +8,29 @@
     "published": "2022-11-01",
     "provenance": "GLTF basic shirt, CLO3D tag; published 2022, conventional garment geometry; author does not explicitly state whether AI was used. Geometry inspected: short sleeves, comparatively smooth front/back with minor folds.",
     "rotationY": 29.42,
-    "modifications": "Original downloaded GLB unchanged. Viewer rotates model to align the garment front.",
+    "modifications": "Non-generative technical mesh decimation in Blender: 237,938 to 57,095 triangles; original silhouette, UVs and alignment retained; image textures removed for editable materials.",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "bytes": 6786916,
-    "sha256": "174d2439c1505a928e189234209a65656646c89c9c6344963c9f5c82b30831f1"
+    "bytes": 1357292,
+    "sha256": "c0f874664a64853552c85e5cc94c8a0623fe84458a5c1f72d0d20cf124b48f91",
+    "originalSha256": "174d2439c1505a928e189234209a65656646c89c9c6344963c9f5c82b30831f1",
+    "originalBytes": 6786916
   },
   {
+    "id": "hoodie",
     "name": "Hoodie",
     "title": "Hoodie",
-    "author": "Alexander Kurmanin (https://sketchfab.com/kurmanin)",
-    "source": "https://sketchfab.com/3d-models/hoodie-d51e89bfa33646ba8771ddf972dc1af2",
-    "published": "2022-05-18",
-    "provenance": "Conventional GLTF garment authored by tailor; Marvelous Designer tag; published May 2022. Geometry inspected: broad comparatively smooth torso, folded hood and some sleeve creases.",
-    "id": "hoodie",
+    "author": "Virtual Pandora (https://sketchfab.com/virtualpandora)",
+    "source": "https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "bytes": 10135764,
-    "sha256": "d58a9f622f55a222692f956fe1aaaa6a85d167eb3c3f0e82d941d7f6f0357e3e"
+    "published": "2021-03-20",
+    "provenance": "Creator states CLO3D, published 2021. Previously supplied hood-up basic pullover, front kangaroo pouch and simple torso; some natural sleeve creases.",
+    "bytes": 1600432,
+    "sha256": "06c620e4e5d7301bfa5ccd7ac4670ebe413420c60b6684eef6964249f185a621",
+    "originalSha256": "1a51e55972c8f5d1cdc4e629cd6daa48722f330c8251373018aba1b1a9f4bb7d",
+    "originalBytes": 7140940,
+    "modifications": "Restored from checkpoint-03; non-generative technical mesh decimation in Blender: 240,326 to 57,671 triangles; image textures removed for editable materials."
   },
   {
     "name": "Sweatshirt",
@@ -81,5 +86,37 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "bytes": 707904,
     "sha256": "340473bf71dfa8fc6035f98fb0796866cdd993ce15f0f01052302902520e939a"
+  },
+  {
+    "id": "patch_round",
+    "name": "Round patch (blank)",
+    "title": "Customizable Button Pin",
+    "author": "Dr Heart Success (https://sketchfab.com/drheartsuccess)",
+    "source": "https://sketchfab.com/3d-models/customizable-button-pin-a032ccb46cb048fdbcb0ca07a5dfc48b",
+    "published": "2024-11-22",
+    "provenance": "Original downloadable Blender model explicitly made for customizable button covers. Existing geometry; author does not explicitly state whether AI was used. Inspected separate cover, back, pin and repeated pose meshes.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "Adapted as an approximate round blank: isolated the original flat-facing circular cover and backing, removed other pose and safety pin, reoriented, recentered and corrected inward-facing backing normals, replaced source materials with editable matte material. Not a textile embroidery simulation.",
+    "bytes": 103804,
+    "sha256": "9e00f00c6a98990b1e44da6235b73a1ede95210833f70eac281235974e6523a2",
+    "originalSha256": "0787e38fdc33a0e1f7a2b5bc99f955f50907a8e97b08be3b70819aae4f8264d0",
+    "originalBytes": 986616
+  },
+  {
+    "id": "patch_rectangle",
+    "name": "Rectangular patch (blank)",
+    "title": "credit card free",
+    "author": "apleesee (https://sketchfab.com/apleesee)",
+    "source": "https://sketchfab.com/3d-models/credit-card-free-50ab7125eb624efda610b6060ed3b218",
+    "published": "2019-08-05",
+    "provenance": "2019 conventional low-poly Blender/OBJ model; an approximate blank rectangular shape, not a textile patch. Geometry inspected: thin flat rectangular body with clipped/rounded corners.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "Converted existing card body to a plain rectangular mockup blank by reorientation, recentering and replacement of all source material and texture. No payment card details retained; no new model geometry generated.",
+    "bytes": 3904,
+    "sha256": "01896ce18a7775b44c104efaaabf77602cd9dd99ba2434195c64411e100ca3f0",
+    "originalSha256": "00350711775bf6bafe20296478de5d1f292eec7ab5761a8a56a68b64752c26e5",
+    "originalBytes": 184408
   }
 ]

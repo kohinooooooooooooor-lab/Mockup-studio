@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, Suspense } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, ContactShadows } from '@react-three/drei';
+import { OrbitControls, ContactShadows, Html, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { StudioLighting } from './StudioLighting';
 import { useModelStore } from '../../store/modelStore';
@@ -62,11 +62,11 @@ const CameraManager: React.FC = () => {
   );
 };
 
-class ModelErrorBoundary extends React.Component<{children:React.ReactNode}, {failed:boolean}> {
+class ModelErrorBoundary extends React.Component<{children:React.ReactNode;url:string}, {failed:boolean}> {
   state={failed:false};
   static getDerivedStateFromError(){return {failed:true}}
   render(){return this.state.failed
-    ? <div className="h-full p-6 flex items-center justify-center text-center">Could not render this GLB. Choose a different file or replace the model.</div>
+    ? <div className="h-full p-6 flex flex-col gap-3 items-center justify-center text-center"><p>Could not render this GLB.</p><button className="px-4 py-2 rounded-lg bg-blue-600 text-white" onClick={()=>{useGLTF.clear(this.props.url);this.setState({failed:false})}}>Retry model</button><p className="text-sm">If retry fails, choose a different model or reopen the app.</p></div>
     : this.props.children}
 }
 interface StudioSceneProps {
@@ -80,7 +80,7 @@ export const StudioScene: React.FC<StudioSceneProps> = ({ canvasRef }) => {
   if(!entry?.url) return <div className="h-full flex items-center justify-center text-center p-6 text-surface-300"><div><h2 className="text-lg font-semibold">Choose a GLB model</h2><p className="mt-2 text-sm">Import a model in the toolbar. Your files stay on this device.</p></div></div>;
   return (
     <div className="relative w-full h-full overflow-hidden select-none" style={{backgroundColor}}>
-      <ModelErrorBoundary key={entry.url}>
+      <ModelErrorBoundary key={entry.url} url={entry.url}>
       {/* 3D WebGL Canvas */}
       <Canvas
         ref={canvasRef as any}
@@ -91,12 +91,12 @@ export const StudioScene: React.FC<StudioSceneProps> = ({ canvasRef }) => {
           powerPreference: 'high-performance',
         }}
         camera={{ position: [0, 0, 2.6], fov: 45 }}
-        dpr={[1, 2]}
+        dpr={[1, typeof window!=='undefined' && window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2]}
         shadows
         className={`w-full h-full ${placementMode ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
         style={{touchAction:"none"}}
       >
-        <Suspense fallback={null}>
+        <Suspense fallback={<Html center><div className="whitespace-nowrap rounded-lg px-3 py-2 bg-surface-900/90 text-white text-sm">Loading 3D model…</div></Html>}>
           <CameraManager />
           <StudioLighting />
 
