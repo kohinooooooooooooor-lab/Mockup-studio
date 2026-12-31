@@ -1,0 +1,54 @@
+import * as THREE from 'three';
+import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
+import type { DesignZone } from '../types/shirt';
+
+export function zoneDirection(zone: DesignZone): THREE.Vector3 {
+  return new THREE.Vector3(zone === 'sleeve_left' ? -1 : zone === 'sleeve_right' ? 1 : 0, 0, zone === 'front' ? 1 : zone === 'back' ? -1 : 0);
+}
+export function zoneOf(normal: THREE.Vector3): DesignZone {
+  return Math.abs(normal.x) > Math.abs(normal.z)
+    ? (normal.x < 0 ? 'sleeve_left' : 'sleeve_right')
+    : (normal.z < 0 ? 'back' : 'front');
+}
+export function basis(normal: THREE.Vector3) {
+  const up = Math.abs(normal.y) > .95 ? new THREE.Vector3(0,0,normal.y > 0 ? -1 : 1) : new THREE.Vector3(0,1,0);
+  const right = up.clone().cross(normal).normalize();
+  up.copy(normal).cross(right).normalize();
+  return { right, up, orientation: new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal)) };
+}
+export function zoneWidth(zone: DesignZone, size: THREE.Vector3) {
+  return Math.max(.08, zone === 'front' || zone === 'back' ? size.x : size.z);
+}
+export function zoneCoordinates(point: THREE.Vector3, zone: DesignZone, size: THREE.Vector3) {
+  const {right}=basis(zoneDirection(zone));
+  return {x: THREE.MathUtils.clamp(.5+point.dot(right)/zoneWidth(zone,size),0,1), y: THREE.MathUtils.clamp(.5-point.y/Math.max(size.y,.08),0,1)};
+}
+export function findZoneSurface(meshes: THREE.Mesh[], zone: DesignZone, x: number, y: number, size: THREE.Vector3) {
+  const normal=zoneDirection(zone), {right}=basis(normal);
+  const origin=right.multiplyScalar((x-.5)*zoneWidth(zone,size)).add(new THREE.Vector3(0,(.5-y)*size.y,0)).addScaledVector(normal,3);
+  const ray=new THREE.Raycaster(origin,normal.clone().negate());
+  const hit=ray.intersectObjects(meshes,false).find(h=>h.face && h.face.normal.dot(normal)>.05);
+  return hit ? {point:hit.point,normal} : null;
+}
+
+/** Clip to the near, outward-facing surface only. A front projector must never
+ * paint a rear triangle, even when the model is a thin double-sided shell. */
+export function surfaceDecal(mesh: THREE.Mesh, point: THREE.Vector3, normal: THREE.Vector3, width: number, depth: number): THREE.BufferGeometry {
+  const {orientation}=basis(normal);
+  const raw=new DecalGeometry(mesh,point,orientation,new THREE.Vector3(width,width,depth));
+  const p=raw.getAttribute('position'), n=raw.getAttribute('normal'), uv=raw.getAttribute('uv');
+  const outP:number[]=[], outN:number[]=[], outUV:number[]=[];
+  const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(), face=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=3){
+    a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
+    face.subVectors(b,a).cross(c.sub(a)).normalize();
+    if(face.dot(normal)<=.12) continue;
+    for(let j=i;j<i+3;j++){outP.push(p.getX(j),p.getY(j),p.getZ(j));outN.push(n.getX(j),n.getY(j),n.getZ(j));outUV.push(uv.getX(j),uv.getY(j));}
+  }
+  raw.dispose();
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(outP,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(outN,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(outUV,2));
+  return geometry;
+}

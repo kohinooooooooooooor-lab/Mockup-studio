@@ -16,6 +16,8 @@ export interface BaseLayer {
   flipY: boolean;
   locked: boolean;
   visible: boolean;
+  /** Optional surface anchor in normalized model coordinates (for direct 3D placement). */
+  surface?: { modelId: string; point: [number, number, number]; normal: [number, number, number] };
   blendMode?: 'source-over' | 'multiply' | 'screen' | 'overlay';
 }
 

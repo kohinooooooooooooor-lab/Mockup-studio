@@ -71,7 +71,10 @@ export async function capture3DMockup(
   tempCanvas.height = canvas.height;
   const ctx = tempCanvas.getContext('2d')!;
 
-  if (background === 'white') {
+  if (background === 'current') {
+    ctx.fillStyle = options.backgroundColor ?? '#C9CDD2';
+    ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+  } else if (background === 'white') {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
   } else if (background === 'black') {

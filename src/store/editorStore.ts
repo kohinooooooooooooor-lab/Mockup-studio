@@ -49,6 +49,7 @@ interface EditorState {
   // Layer Actions
   addLayer: (layer: LayerInput) => string;
   updateLayer: (id: string, updates: Partial<DesignLayer>) => void;
+  beginLayerMove: () => void;
   deleteLayer: (id: string) => void;
   duplicateLayer: (id: string) => void;
   reorderLayers: (fromIndex: number, toIndex: number) => void;
@@ -250,10 +251,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return id;
   },
 
+  beginLayerMove: () => set(state => ({ history: { past: [...state.history.past, state.layers].slice(-80), future: [] } })),
+
   updateLayer: (id, updates) => {
     set((state) => {
       const newLayers = state.layers.map((l) =>
-        l.id === id ? ({ ...l, ...updates } as DesignLayer) : l
+        l.id === id ? ({ ...l, ...(('x' in updates || 'y' in updates || 'zone' in updates) && !('surface' in updates) ? { surface: undefined } : {}), ...updates } as DesignLayer) : l
       );
       return {
         layers: newLayers,
@@ -284,6 +287,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ...layer,
       id: newId,
       name: `${layer.name} (Copy)`,
+      surface: undefined,
       x: Math.min(0.9, layer.x + 0.05),
       y: Math.min(0.9, layer.y + 0.05),
     };

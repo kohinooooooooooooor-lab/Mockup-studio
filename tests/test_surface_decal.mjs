@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {surfaceDecal,findZoneSurface,zoneOf,zoneCoordinates} from '../.test-build/utils/surfaceDecal.js';
+// Thin garment proxy: both exterior faces fall within projection depth.
+const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,.04),new THREE.MeshBasicMaterial());
+mesh.updateMatrixWorld(true);
+const normal=new THREE.Vector3(0,0,1);
+const decal=surfaceDecal(mesh,new THREE.Vector3(0,0,.02),normal,.8,.35);
+const p=decal.getAttribute('position');
+assert(p.count>0,'front must receive print');
+for(let i=0;i<p.count;i++)assert(p.getZ(i)>.019,'front print must never appear on rear surface');
+const back=surfaceDecal(mesh,new THREE.Vector3(0,0,-.02),normal.clone().negate(),.8,.35);
+const bp=back.getAttribute('position');assert(bp.count>0);
+for(let i=0;i<bp.count;i++)assert(bp.getZ(i)<-.019,'rear print must not appear in front');
+const size=new THREE.Vector3(1,1,.04);
+const hit=findZoneSurface([mesh],'front',.75,.25,size);
+assert(hit&&Math.abs(hit.point.x-.25)<1e-5&&Math.abs(hit.point.y-.25)<1e-5);
+assert.deepEqual(zoneCoordinates(hit.point,zoneOf(normal),size),{x:.75,y:.25});
+const side=surfaceDecal(mesh,new THREE.Vector3(.5,0,0),new THREE.Vector3(1,0,0),.4,.35);
+assert(side.getAttribute('position').count>0);
+console.log('PASS: front/back isolation, surface positioning, side projection');

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Download, Camera, Printer, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { useSceneStore } from '../../store/sceneStore';
 import { useEditorStore } from '../../store/editorStore';
 import {
   ExportOptions,
@@ -26,7 +27,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ canvas3DRef }) => {
   const [target, setTarget] = useState<ExportTarget>('3d_mockup');
   const [format, setFormat] = useState<ExportFormat>('png');
   const [resolution] = useState<ExportResolution>('2x');
-  const [background, setBackground] = useState<MockupBackground>('studio');
+  const [background, setBackground] = useState<MockupBackground>('current');
   const [includeMeasurements, setIncludeMeasurements] = useState(true);
   const [fileName, setFileName] = useState('mockup-studio');
   const [isExporting, setIsExporting] = useState(false);
@@ -41,6 +42,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ canvas3DRef }) => {
         format,
         resolution,
         background,
+        backgroundColor: useSceneStore.getState().backgroundColor,
         includeMeasurements,
         fileName,
       };
@@ -175,8 +177,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({ canvas3DRef }) => {
             <label className="text-xs font-bold text-surface-300 uppercase tracking-wider">
               Background Style
             </label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {[
+                { id: 'current', label: 'Current color' },
                 { id: 'transparent', label: 'Transparent' },
                 { id: 'studio', label: 'Studio Dark' },
                 { id: 'white', label: 'Pure White' },

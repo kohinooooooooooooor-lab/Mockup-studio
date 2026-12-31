@@ -11,6 +11,8 @@ interface SceneState {
   cameraPreset: CameraPreset;
   lightingPreset: LightingPreset;
   background: ViewportBackground;
+  backgroundColor: string;
+  placementMode: boolean;
   isTurntableActive: boolean;
   turntableSpeed: number;
   wireframe: boolean;
@@ -20,6 +22,8 @@ interface SceneState {
   // Actions
   setCameraPreset: (preset: CameraPreset) => void;
   setLightingPreset: (preset: LightingPreset) => void;
+  setBackgroundColor: (color: string) => void;
+  setPlacementMode: (active: boolean) => void;
   setBackground: (bg: ViewportBackground) => void;
   toggleTurntable: () => void;
   setTurntableSpeed: (speed: number) => void;
@@ -31,6 +35,8 @@ export const useSceneStore = create<SceneState>((set) => ({
   cameraPreset: 'front',
   lightingPreset: 'studio_clean',
   background: 'studio_dark',
+  backgroundColor: '#C9CDD2',
+  placementMode: false,
   isTurntableActive: false,
   turntableSpeed: 1.5,
   wireframe: false,
@@ -39,8 +45,10 @@ export const useSceneStore = create<SceneState>((set) => ({
 
   setCameraPreset: (preset) => set({ cameraPreset: preset, isTurntableActive: false }),
   setLightingPreset: (preset) => set({ lightingPreset: preset }),
+  setBackgroundColor: color => set({ backgroundColor: color }),
+  setPlacementMode: active => set({ placementMode: active, isTurntableActive: false }),
   setBackground: (bg) => set({ background: bg }),
-  toggleTurntable: () => set((state) => ({ isTurntableActive: !state.isTurntableActive })),
+  toggleTurntable: () => set((state) => ({ isTurntableActive: !state.isTurntableActive, placementMode: false })),
   setTurntableSpeed: (speed) => set({ turntableSpeed: speed }),
   toggleWireframe: () => set((state) => ({ wireframe: !state.wireframe })),
   setZoomLevel: (zoom) => set({ zoomLevel: zoom }),

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, Suspense } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, ContactShadows, Float } from '@react-three/drei';
+import { OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { StudioLighting } from './StudioLighting';
 import { useModelStore } from '../../store/modelStore';
@@ -13,6 +13,7 @@ const CameraManager: React.FC = () => {
   const { camera } = useThree();
   const cameraPreset = useSceneStore((s) => s.cameraPreset);
   const controlsRef = useRef<any>(null);
+  const placementMode = useSceneStore(s=>s.placementMode);
 
   useEffect(() => {
     let targetPos = new THREE.Vector3(0, 0, 2.6);
@@ -50,6 +51,7 @@ const CameraManager: React.FC = () => {
   return (
     <OrbitControls
       ref={controlsRef}
+      enabled={!placementMode}
       enableDamping={true}
       dampingFactor={0.06}
       minDistance={1.2}
@@ -72,10 +74,12 @@ interface StudioSceneProps {
 }
 
 export const StudioScene: React.FC<StudioSceneProps> = ({ canvasRef }) => {
+  const backgroundColor=useSceneStore(s=>s.backgroundColor);
+  const placementMode=useSceneStore(s=>s.placementMode);
   const entry=useModelStore(s=>s.entries.find(e=>e.id===s.selected));
   if(!entry?.url) return <div className="h-full flex items-center justify-center text-center p-6 text-surface-300"><div><h2 className="text-lg font-semibold">Choose a GLB model</h2><p className="mt-2 text-sm">Import a model in the toolbar. Your files stay on this device.</p></div></div>;
   return (
-    <div className="relative w-full h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 overflow-hidden select-none">
+    <div className="relative w-full h-full overflow-hidden select-none" style={{backgroundColor}}>
       <ModelErrorBoundary key={entry.url}>
       {/* 3D WebGL Canvas */}
       <Canvas
@@ -87,23 +91,16 @@ export const StudioScene: React.FC<StudioSceneProps> = ({ canvasRef }) => {
           powerPreference: 'high-performance',
         }}
         camera={{ position: [0, 0, 2.6], fov: 45 }}
-        dpr={[1, 1.5]}
+        dpr={[1, 2]}
         shadows
-        className="w-full h-full cursor-grab active:cursor-grabbing"
+        className={`w-full h-full ${placementMode ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
+        style={{touchAction:"none"}}
       >
         <Suspense fallback={null}>
           <CameraManager />
           <StudioLighting />
 
-          {/* 3D GLB Garment Model with subtle organic float */}
-          <Float
-            speed={1.0}
-            rotationIntensity={0.05}
-            floatIntensity={0}
-            floatingRange={[-0.03, 0.03]}
-          >
-            <TShirtModel key={entry.url} url={entry.url} />
-          </Float>
+          <TShirtModel key={entry.url} url={entry.url} />
 
           {/* Soft Contact Ground Shadows */}
           <ContactShadows
